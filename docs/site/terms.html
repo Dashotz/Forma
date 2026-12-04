@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forma — Terms of Use &amp; EULA</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fafafa; --card: #ffffff; --border: #e4e4e7; --text: #18181b; --muted: #52525b; --accent: #4f46e5; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #09090b; --card: #18181b; --border: #27272a; --text: #f4f4f5; --muted: #a1a1aa; --accent: #818cf8; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 28px; flex-wrap: wrap; }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
+    nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 16px; }
+    nav a:hover, nav a.active { color: var(--accent); }
+    h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+    h2 { font-size: 17px; margin: 28px 0 8px; }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    ul { padding-left: 20px; }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; background: var(--card); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+    a { color: var(--accent); }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./index.html">Forma</a>
+      <nav>
+        <a href="./index.html">Overview</a>
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a class="active" href="./terms.html">Terms &amp; EULA</a>
+      </nav>
+    </header>
+
+    <h1>Terms of Use &amp; End User License Agreement (EULA)</h1>
+    <p class="meta">Version 1.0 &middot; Effective &amp; Last Updated: 05 December 2026 &middot; Forma (Manila, Philippines)</p>
+
+    <h2>1. License Grant (EULA)</h2>
+    <p>Subject to these terms, Forma grants you a limited, non-exclusive, non-transferable, revocable license to install and use the released version of Forma on devices you own or control for personal or internal business use. You may not sell, rent, sublicense, or redistribute modified copies as official Forma builds.</p>
+
+    <h2>2. Your Files &amp; Ownership</h2>
+    <p>You retain full ownership and rights in all files you select and outputs you create. You grant Forma only the limited technical permission needed to process your selected files locally and save the output you request. Forma does not claim ownership of your documents.</p>
+
+    <h2>3. Responsibilities &amp; Backups</h2>
+    <ul>
+      <li>You are responsible for having the legal right to access, convert, and modify the files you process.</li>
+      <li>You are responsible for verifying converted outputs before relying on them for legal, medical, financial, or archival purposes.</li>
+      <li>Forma never overwrites source files by default, but you should always keep separate backups of important files.</li>
+    </ul>
+
+    <h2>4. Open-Source Components</h2>
+    <p>Forma incorporates open-source software (including Tauri, React, TypeScript, Tailwind CSS, Lucide Icons, lopdf, Rust image, resvg, zip, windows-rs, and winreg) governed by their respective licenses. Where third-party open-source licenses apply, their terms take precedence for those components. Full notices are available in-app under <strong>Settings &rarr; Legal &amp; Agreements &rarr; OSS Licenses</strong>.</p>
+
+    <h2>5. Disclaimer &amp; Limitation of Liability</h2>
+    <p>To the extent permitted by applicable law, Forma is provided "as is" and "as available" without warranty that every conversion will preserve every feature of every format. Nothing in these terms excludes non-waivable statutory consumer rights or liability that cannot lawfully be limited.</p>
+
+    <h2>6. Uninstall &amp; Data Deletion (Windows)</h2>
+    <ul>
+      <li>Uninstalling via Windows Settings removes <code>%LOCALAPPDATA%\Forma\</code> and unregisters <code>HKCU\Software\Classes\SystemFileAssociations\&lt;ext&gt;\shell\Forma</code> context-menu keys.</li>
+      <li>Temporary files in <code>%TEMP%\forma-workspaces\</code> are cleaned automatically after each job and on startup.</li>
+      <li>Local preferences and history live in <code>%LOCALAPPDATA%\com.forma.converter\EBWebView\</code> and can be deleted manually after uninstalling.</li>
+      <li>Your converted output files in chosen folders are never deleted by the uninstaller.</li>
+    </ul>
+
+    <h2>7. Governing Law &amp; Contact</h2>
+    <p>These terms are governed by the laws of the Republic of the Philippines (Manila, Philippines), without removing mandatory consumer protections. Support &amp; contact: <a href="https://github.com/Dashotz" rel="noopener noreferrer">https://github.com/Dashotz</a>.</p>
+
+    <footer>
+      &copy; 2026 Forma (Manila, Philippines) &middot; <a href="./privacy-policy.html">Privacy Policy</a>
+    </footer>
+  </div>
+</body>
+</html>
+
