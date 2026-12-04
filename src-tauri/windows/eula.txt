@@ -1,0 +1,36 @@
+BEFORE YOU INSTALL FORMA — END USER LICENSE AGREEMENT (EULA) & PRIVACY NOTICE
+Version 1.0 | Publisher: Forma (Manila, Philippines) | Support: https://github.com/Dashotz
+
+1. LOCAL-FIRST PRIVACY NOTICE
+Forma is designed to process supported files locally on your device. For offline
+conversion tools, your selected files and converted outputs remain on your device
+and are not uploaded to remote servers. Forma does not use browser cookies or
+analytics tracking. If a future version introduces an online feature, Forma will
+display a separate notice and ask for your consent before sending any file.
+
+2. LICENSE GRANT
+Subject to this EULA, the publisher grants you a limited, non-exclusive,
+non-transferable, revocable license to install and use Forma on devices you own
+or control for personal or internal business use.
+
+3. YOUR FILES & RESPONSIBILITY
+You retain full ownership of the files you select and the outputs you create.
+You are responsible for verifying converted outputs and keeping separate backups
+of important source files. Forma is provided "as is" and "as available" to the
+extent permitted by applicable law, without limiting any non-waivable statutory
+consumer rights.
+
+4. OPEN-SOURCE COMPONENTS
+Forma includes open-source software (Tauri, React, Tailwind CSS, Lucide Icons,
+lopdf, Rust image, resvg, zip, windows-rs, winreg) governed by their respective
+licenses. Nothing in this EULA restricts rights granted under those licenses.
+Full notices are available in-app under Settings -> Legal & Agreements.
+
+5. UNINSTALL & DATA DELETION
+Uninstalling Forma removes the application files and Windows Explorer context
+menu entries, but does not delete your converted output files. Temporary files
+in %TEMP%\forma-workspaces are cleaned automatically.
+
+By clicking "I Agree", you confirm that you have read and agree to this EULA.
+Click "Cancel" to decline and exit installation.
+

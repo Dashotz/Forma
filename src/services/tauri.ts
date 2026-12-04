@@ -1,0 +1,219 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
+import type {
+  ContextMenuStatus,
+  DiagnosticsInfo,
+  FileInfo,
+  JobEvent,
+  JobRequest,
+  LaunchContext,
+  PlatformCapabilities,
+} from "../types/forma";
+import { TOOLS } from "../types/forma";
+
+export function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+export async function getLaunchContext(): Promise<LaunchContext> {
+  if (!isTauriRuntime()) return { tool: null, files: [] };
+  return invoke<LaunchContext>("get_launch_context");
+}
+
+export async function inspectFiles(
+  paths: string[]
+): Promise<Array<{ Ok?: FileInfo; Err?: string }>> {
+  if (!isTauriRuntime()) return [];
+  return invoke("inspect_files", { paths });
+}
+
+export async function listFolderFiles(
+  folderPath: string,
+  allowedExtensions: string[]
+): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<string[]>("list_folder_files", {
+    folderPath,
+    allowedExtensions,
+  });
+}
+
+export async function startJob(request: JobRequest): Promise<string> {
+  return invoke<string>("start_job", { request });
+}
+
+export async function cancelJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("cancel_job", { jobId });
+}
+
+export async function getContextMenuStatus(): Promise<ContextMenuStatus> {
+  if (!isTauriRuntime()) {
+    return {
+      supported: false,
+      enabled: false,
+      note: "Run Forma as a desktop app to manage Windows Explorer integration.",
+    };
+  }
+  return invoke<ContextMenuStatus>("get_context_menu_status");
+}
+
+export async function setContextMenuEnabled(
+  enabled: boolean
+): Promise<ContextMenuStatus> {
+  return invoke<ContextMenuStatus>("set_context_menu_enabled", { enabled });
+}
+
+export async function cleanupTempFiles(): Promise<number> {
+  if (!isTauriRuntime()) return 0;
+  return invoke<number>("cleanup_temp_files");
+}
+
+export async function exitApp(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("exit_app");
+}
+
+export async function revealInFolder(path: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("reveal_in_folder", { path });
+}
+
+export async function openOutputFile(path: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("open_output_file", { path });
+}
+
+const thumbnailCache = new Map<string, string | null>();
+
+export async function getFileThumbnail(
+  path: string,
+  maxDim = 160
+): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const key = `${path}::${maxDim}`;
+  if (thumbnailCache.has(key)) return thumbnailCache.get(key) ?? null;
+  try {
+    const dataUrl = await invoke<string | null>("get_file_thumbnail", {
+      path,
+      maxDim,
+    });
+    thumbnailCache.set(key, dataUrl);
+    return dataUrl;
+  } catch {
+    thumbnailCache.set(key, null);
+    return null;
+  }
+}
+
+export async function getPdfPageThumbnail(
+  path: string,
+  page: number,
+  maxDim = 180
+): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const key = `${path}::p${page}::${maxDim}`;
+  if (thumbnailCache.has(key)) return thumbnailCache.get(key) ?? null;
+  try {
+    const dataUrl = await invoke<string | null>("get_pdf_page_thumbnail", {
+      path,
+      page,
+      maxDim,
+    });
+    thumbnailCache.set(key, dataUrl);
+    return dataUrl;
+  } catch {
+    thumbnailCache.set(key, null);
+    return null;
+  }
+}
+
+export async function getPlatformCapabilities(): Promise<PlatformCapabilities> {
+  if (!isTauriRuntime()) {
+    return {
+      isMobile: false,
+      os: "browser-preview",
+      supportsContextMenu: false,
+      supportsRevealInFolder: true,
+      supportsDragAndDrop: true,
+      supportedTools: TOOLS.map((t) => t.id),
+    };
+  }
+  return invoke<PlatformCapabilities>("get_platform_capabilities");
+}
+
+export async function getDiagnostics(): Promise<DiagnosticsInfo> {
+  if (!isTauriRuntime()) {
+    return {
+      appVersion: "0.1.0",
+      os: "browser-preview",
+      arch: "unknown",
+      pdfEngine: "Preview mode",
+      imageEngine: "Preview mode",
+      officeEngine: "Preview mode",
+      staleWorkspacesCleanedOnBoot: 0,
+    };
+  }
+  return invoke<DiagnosticsInfo>("get_diagnostics");
+}
+
+export async function pickFiles(
+  extensions: string[],
+  multiple: boolean
+): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+  const selected = await open({
+    multiple,
+    directory: false,
+    filters: [{ name: "Supported files", extensions }],
+  });
+  if (!selected) return [];
+  return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function pickFolder(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const selected = await open({
+    multiple: false,
+    directory: true,
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  return selected;
+}
+
+export async function listenJobEvents(
+  handler: (event: JobEvent) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<JobEvent>("forma://job-event", (ev) => handler(ev.payload));
+}
+
+export async function listenLaunchContext(
+  handler: (ctx: LaunchContext) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<LaunchContext>("forma://launch-context", (ev) =>
+    handler(ev.payload)
+  );
+}
+
+export async function listenDragDrop(handlers: {
+  onEnter: () => void;
+  onLeave: () => void;
+  onDrop: (paths: string[]) => void;
+}): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return getCurrentWebview().onDragDropEvent((event) => {
+    const type = event.payload.type;
+    if (type === "enter" || type === "over") {
+      handlers.onEnter();
+    } else if (type === "leave") {
+      handlers.onLeave();
+    } else if (type === "drop") {
+      handlers.onLeave();
+      handlers.onDrop(event.payload.paths);
+    }
+  });
+}
+

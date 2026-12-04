@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+target/
+src-tauri/gen/
+
+# Logs & local OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE local settings
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local planning docs (optional: remove if you want to commit them)
+*.docx
+

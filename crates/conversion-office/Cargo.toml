@@ -1,0 +1,12 @@
+[package]
+name = "conversion-office"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+conversion-core = { path = "../conversion-core" }
+conversion-pdf = { path = "../conversion-pdf" }
+lopdf.workspace = true
+zip.workspace = true
+
