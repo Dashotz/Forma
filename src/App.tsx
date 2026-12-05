@@ -8,9 +8,15 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { HomeGrid } from "./features/home/HomeGrid";
 import { FirstRunEulaGate } from "./features/legal/FirstRunEulaModal";
 import { defaultOptionsFor } from "./features/workspace/defaultOptions";
+import {
+  inferToolForDroppedPaths,
+  isFileValidForTool,
+} from "./features/workspace/fileMatching";
 import { ToolWorkspace } from "./features/workspace/ToolWorkspace";
 import { useConversionHistory } from "./hooks/useConversionHistory";
 import { useFormaSettings } from "./hooks/useFormaSettings";
+import { usePinnedTools } from "./hooks/usePinnedTools";
+import { useUniversalDrop } from "./hooks/useUniversalDrop";
 import {
   cancelJob,
   getLaunchContext,
@@ -42,6 +48,7 @@ export function App() {
   const { settings, setSettings, recentTools, recordRecent, cycleTheme } =
     useFormaSettings();
   const { history, recordCompletedJob, clearHistory } = useConversionHistory();
+  const { pinnedTools, togglePin } = usePinnedTools();
   const [activeSection, setActiveSection] = useState<NavSection>("home");
   const [activeToolId, setActiveToolId] = useState<ToolId | null>(null);
 
@@ -74,6 +81,14 @@ export function App() {
     void getPlatformCapabilities().then(setCapabilities);
   }, []);
 
+  const {
+    stagedFiles,
+    suggestedTools,
+    stagePaths,
+    pickAnyFile,
+    clearStaged,
+  } = useUniversalDrop(capabilities.supportedTools);
+
   const activeTool = useMemo(
     () => (activeToolId ? getToolById(activeToolId) : null),
     [activeToolId]
@@ -87,45 +102,14 @@ export function App() {
       const valid: FileInfo[] = [];
       const errors: string[] = [];
 
-      const officeFormats = new Set(["docx", "doc", "xlsx", "xls", "pptx", "ppt"]);
-      const imageFormats = new Set([
-        "jpeg",
-        "png",
-        "webp",
-        "bmp",
-        "tiff",
-        "gif",
-        "ico",
-        "qoi",
-        "pnm",
-        "tga",
-        "hdr",
-        "svg",
-      ]);
-
       for (const res of results) {
         if (res.Ok) {
           const info = res.Ok;
-          if (toolDef) {
-            const wantsPdf = toolDef.acceptedExtensions.includes("pdf");
-            const wantsOffice = toolDef.acceptedExtensions.includes("docx");
-            const wantsCsv = toolDef.acceptedExtensions.includes("csv");
-            const wantsMd = toolDef.acceptedExtensions.includes("md");
-            const isValidForTool = wantsPdf
-              ? info.format === "pdf"
-              : wantsOffice
-                ? officeFormats.has(info.format)
-                : wantsCsv
-                  ? info.format === "csv"
-                  : wantsMd
-                    ? info.format === "markdown"
-                    : imageFormats.has(info.format);
-            if (!isValidForTool) {
-              errors.push(
-                `'${info.name}' (${info.format.toUpperCase()}) is not supported by ${toolDef.name}.`
-              );
-              continue;
-            }
+          if (toolDef && !isFileValidForTool(info, toolDef)) {
+            errors.push(
+              `'${info.name}' (${info.format.toUpperCase()}) is not supported by ${toolDef.name}.`
+            );
+            continue;
           }
           valid.push(info);
         } else if (res.Err) {
@@ -227,26 +211,17 @@ export function App() {
       onDrop: (paths) => {
         if (activeToolId) {
           void addPaths(paths, activeToolId);
+        } else if (activeSection === "home" && paths.length > 0) {
+          void stagePaths(paths);
         } else if (paths.length > 0) {
-          const first = paths[0].toLowerCase();
-          const inferred: ToolId = first.endsWith(".pdf")
-            ? paths.length > 1
-              ? "pdf-merge"
-              : "pdf-to-images"
-            : /\.(docx?|xlsx?|pptx?)$/.test(first)
-              ? "office-to-pdf"
-              : /\.(csv|tsv)$/.test(first)
-                ? "csv-to-excel"
-                : /\.(md|markdown|txt)$/.test(first)
-                  ? "markdown-to-pdf"
-                  : "image-convert";
+          const inferred = inferToolForDroppedPaths(paths);
           openTool(inferred, false);
           void addPaths(paths, inferred);
         }
       },
     }).then((fn) => (unlisten = fn));
     return () => unlisten?.();
-  }, [activeToolId, addPaths, openTool]);
+  }, [activeSection, activeToolId, addPaths, openTool, stagePaths]);
 
   const handleBrowse = useCallback(async () => {
     if (!activeTool) return;
@@ -339,17 +314,14 @@ export function App() {
 
   const platformTools = useMemo(() => {
     const allowed = new Set(capabilities.supportedTools);
-    return TOOLS.filter((t) => allowed.has(t.id));
+    return TOOLS.filter((t) => t.clientOnly || allowed.has(t.id));
   }, [capabilities.supportedTools]);
 
   const visibleTools = useMemo(() => {
-    if (activeSection === "pdf")
-      return platformTools.filter((t) => t.category === "pdf");
-    if (activeSection === "office")
-      return platformTools.filter((t) => t.category === "office");
-    if (activeSection === "images")
-      return platformTools.filter((t) => t.category === "images");
-    return platformTools;
+    if (activeSection === "home" || activeSection === "settings") {
+      return platformTools;
+    }
+    return platformTools.filter((t) => t.category === activeSection);
   }, [activeSection, platformTools]);
 
   return (
@@ -357,6 +329,7 @@ export function App() {
       <AppSidebar
         activeSection={activeSection}
         activeTool={activeToolId}
+        pinnedTools={pinnedTools}
         onSelectSection={(sec) => {
           setActiveSection(sec);
           setActiveToolId(null);
@@ -389,10 +362,22 @@ export function App() {
             <HomeGrid
               activeSection={activeSection}
               recentTools={recentTools}
+              pinnedTools={pinnedTools}
               visibleTools={visibleTools}
+              stagedFiles={stagedFiles}
+              suggestedTools={suggestedTools}
               history={history}
               supportsRevealInFolder={capabilities.supportsRevealInFolder}
               onSelectTool={(t) => openTool(t)}
+              onTogglePin={togglePin}
+              onPickAnyFile={() => void pickAnyFile()}
+              onRouteStagedToTool={(t) => {
+                const paths = stagedFiles.map((f) => f.path);
+                clearStaged();
+                openTool(t, false);
+                void addPaths(paths, t);
+              }}
+              onClearStaged={clearStaged}
               onPreviewOutput={setPreviewArtifact}
               onOpenOutput={(p) => void openOutputFile(p)}
               onRevealOutput={(p) => void revealInFolder(p)}

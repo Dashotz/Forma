@@ -1,20 +1,26 @@
 import {
   Briefcase,
+  Calculator,
   ChevronRight,
+  Code2,
   FileText,
+  Film,
+  FolderArchive,
   Home,
   Image as ImageIcon,
+  Palette,
   Settings,
-  ShieldCheck,
+  Star,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { NavSection, ToolCategory, ToolId } from "../types/forma";
-import { TOOLS } from "../types/forma";
+import { getToolById, TOOLS } from "../types/forma";
 import { ToolIcon } from "./ToolIcon";
 
 interface AppSidebarProps {
   activeSection: NavSection;
   activeTool: ToolId | null;
+  pinnedTools: ToolId[];
   onSelectSection: (section: NavSection) => void;
   onSelectTool: (tool: ToolId) => void;
 }
@@ -27,6 +33,11 @@ const CATEGORY_GROUPS: Array<{
   { id: "pdf", label: "PDF Tools", icon: FileText },
   { id: "office", label: "Office", icon: Briefcase },
   { id: "images", label: "Images", icon: ImageIcon },
+  { id: "media", label: "Media", icon: Film },
+  { id: "files", label: "Files & Archives", icon: FolderArchive },
+  { id: "developer", label: "Developer & Data", icon: Code2 },
+  { id: "text-design", label: "Text & Design", icon: Palette },
+  { id: "business", label: "Business & Calc", icon: Calculator },
 ];
 
 const MOBILE_NAV_ITEMS: Array<{
@@ -35,15 +46,17 @@ const MOBILE_NAV_ITEMS: Array<{
   icon: typeof Home;
 }> = [
   { id: "home", label: "Home", icon: Home },
-  { id: "pdf", label: "PDF Tools", icon: FileText },
+  { id: "pdf", label: "PDF", icon: FileText },
   { id: "office", label: "Office", icon: Briefcase },
   { id: "images", label: "Images", icon: ImageIcon },
+  { id: "media", label: "Media", icon: Film },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export function AppSidebar({
   activeSection,
   activeTool,
+  pinnedTools,
   onSelectSection,
   onSelectTool,
 }: AppSidebarProps) {
@@ -51,6 +64,11 @@ export function AppSidebar({
     pdf: false,
     office: false,
     images: false,
+    media: false,
+    files: false,
+    developer: false,
+    "text-design": false,
+    business: false,
   });
 
   // Automatically expand the branch containing the active tool (e.g., when opened from Home or Ctrl+K)
@@ -131,6 +149,35 @@ export function AppSidebar({
             <Home className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>Home</span>
           </button>
+
+          {/* Pinned Favorites */}
+          {pinnedTools.length > 0 && (
+            <div className="pt-2 space-y-0.5">
+              <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <Star className="h-3 w-3 text-amber-500" strokeWidth={1.75} />
+                <span>Pinned</span>
+              </div>
+              {pinnedTools.map((tid) => {
+                const tool = getToolById(tid);
+                const selected = activeTool === tid;
+                return (
+                  <button
+                    key={tid}
+                    type="button"
+                    onClick={() => onSelectTool(tid)}
+                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors duration-150 ${
+                      selected
+                        ? "bg-indigo-50 text-indigo-700 font-medium dark:bg-indigo-500/15 dark:text-indigo-300"
+                        : "text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
+                    }`}
+                  >
+                    <ToolIcon tool={tid} className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{tool.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Collapsible Category Branches */}
           <div className="pt-2 space-y-0.5">
@@ -219,17 +266,6 @@ export function AppSidebar({
             </button>
           </div>
         </nav>
-
-        {/* Local-first footer badge */}
-        <div className="border-t border-zinc-200/70 px-3.5 py-2.5 dark:border-zinc-800/70">
-          <div className="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-            <ShieldCheck
-              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-              strokeWidth={1.75}
-            />
-            <span>100% offline · files stay local</span>
-          </div>
-        </div>
       </aside>
 
       {/* Mobile / narrow bottom navigation (Apple HIG touch targets >= 44px) */}
@@ -237,7 +273,7 @@ export function AppSidebar({
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-950/95 safe-pb"
         aria-label="Mobile navigation"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {MOBILE_NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const selected = activeTool === null && activeSection === id;
             return (

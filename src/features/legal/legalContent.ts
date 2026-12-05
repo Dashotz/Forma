@@ -38,7 +38,10 @@ export const OPEN_SOURCE_COMPONENTS: OpenSourceComponent[] = [
   { name: "lopdf", version: "0.36", license: "MIT", purpose: "Pure-Rust PDF manipulation, AES-256 encryption, and generation" },
   { name: "image", version: "0.25", license: "MIT / Apache-2.0", purpose: "Pure-Rust raster image decoding, encoding, EXIF, and resizing" },
   { name: "resvg", version: "0.45", license: "MPL-2.0", purpose: "Pure-Rust vector SVG rasterization" },
-  { name: "zip", version: "2.x", license: "MIT", purpose: "OOXML (.docx, .xlsx, .pptx) archive reading and writing" },
+  { name: "symphonia", version: "0.5", license: "MPL-2.0", purpose: "Pure-Rust audio container probing and decoding (WAV, MP3, FLAC, OGG, M4A, AIFF)" },
+  { name: "zip", version: "2.x", license: "MIT", purpose: "ZIP Archive Studio and OOXML (.docx, .xlsx, .pptx) archive reading and writing" },
+  { name: "RustCrypto (aes-gcm, pbkdf2, sha2, sha1, md-5)", version: "0.10–0.12", license: "MIT / Apache-2.0", purpose: "Pure-Rust AES-256-GCM File Locker and streaming SHA-256/512/SHA-1/MD5 file hashing" },
+  { name: "qrcode", version: "1.x", license: "MIT", purpose: "Offline client-side QR code generation (PNG & SVG)" },
   { name: "windows-rs", version: "0.61", license: "MIT / Apache-2.0", purpose: "Native Windows.Data.Pdf rendering and Windows.Media.Ocr" },
   { name: "winreg", version: "0.55", license: "MIT", purpose: "Per-user HKCU Windows Explorer right-click menu registration" },
   { name: "serde / tokio / uuid", version: "1.x", license: "MIT / Apache-2.0", purpose: "Serialization, async job scheduling, and unique workspace IDs" },
@@ -54,7 +57,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
       {
         heading: "1. Local-First Processing",
         body: [
-          "Forma processes all 20 built-in conversion tools locally on your device. Selected files, filenames, document contents, and converted outputs remain on your device and are never uploaded to Forma servers.",
+          "Forma processes all 48 built-in tools locally on your device. Selected files, filenames, document contents, and converted outputs remain on your device and are never uploaded to Forma servers.",
           "Forma includes zero telemetry, zero advertising SDKs, and zero background network requests. If a future version introduces an optional online feature, Forma will show a separate just-in-time notice and ask for your explicit consent before transmitting any data.",
         ],
       },
@@ -62,8 +65,8 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         heading: "2. Information Processed Locally",
         body: [
           "Selected files and conversion options are processed strictly in memory and in private per-job temporary workspaces (%TEMP%\\forma-workspaces) to fulfill the operation you request, and cleaned up automatically when the job ends.",
-          "Preferences (theme, default output folder, default quality), EULA acceptance version/timestamp, and optional recent conversion metadata (tool, output filename, size, duration) are stored locally on your device and can be cleared at any time.",
-          "Passwords entered for Protect PDF or Unlock PDF are never logged, transmitted, or stored in localStorage.",
+          "Preferences (theme, default output folder, default quality, pinned tools), EULA acceptance version/timestamp, and optional recent conversion metadata (tool, output filename, size, duration) are stored locally on your device and can be cleared at any time.",
+          "Passwords entered for Protect PDF, Unlock PDF, or File Locker (AES-256-GCM) are never logged, transmitted, or stored in localStorage.",
         ],
       },
       {

@@ -16,6 +16,8 @@ conversion-core = { path = "../crates/conversion-core" }
 conversion-images = { path = "../crates/conversion-images" }
 conversion-pdf = { path = "../crates/conversion-pdf" }
 conversion-office = { path = "../crates/conversion-office" }
+conversion-media = { path = "../crates/conversion-media" }
+conversion-files = { path = "../crates/conversion-files" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"

@@ -205,6 +205,13 @@ impl JobManager {
                         &token_for_worker,
                         &reporter,
                     ),
+                    ToolId::ImageEdit => conversion_images::edit_images(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
                     ToolId::PdfProtect => conversion_pdf::protect_pdf(
                         &inputs,
                         out_ref,
@@ -233,6 +240,131 @@ impl JobManager {
                         &token_for_worker,
                         &reporter,
                     ),
+                    ToolId::GifExtract => conversion_media::gif_extract_frames(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::ImagesToGif => conversion_media::images_to_gif(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::AudioInspect => Err(ConversionError::InvalidOptions(
+                        "Audio Inspector previews metadata and waveforms live above.".to_string(),
+                    )),
+                    ToolId::AudioGenerate => conversion_media::generate_audio_wav(
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::AudioEdit => conversion_media::edit_audio(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::AudioToWav => conversion_media::audio_to_wav(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::AudioJoin => conversion_media::join_audio(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::VideoFrames => conversion_media::video_extract_frames(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::VideoEdit => conversion_media::video_edit(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::VideoExtractAudio => conversion_media::video_extract_audio(
+                        &inputs,
+                        out_ref,
+                        &req_clone.options,
+                        &token_for_worker,
+                        &reporter,
+                    ),
+                    ToolId::MediaCapture => Err(ConversionError::InvalidOptions(
+                        "Use the capture controls above to record and save media.".to_string(),
+                    )),
+                    ToolId::ZipStudio => {
+                        let mode = req_clone
+                            .options
+                            .file_tools
+                            .as_ref()
+                            .and_then(|f| f.zip_mode.as_deref())
+                            .unwrap_or("create");
+                        if mode == "extract" {
+                            conversion_files::extract_zip_archive(
+                                &inputs,
+                                out_ref,
+                                &token_for_worker,
+                                &reporter,
+                            )
+                        } else {
+                            conversion_files::create_zip_archive(
+                                &inputs,
+                                out_ref,
+                                &req_clone.options,
+                                &token_for_worker,
+                                &reporter,
+                            )
+                        }
+                    }
+                    ToolId::FileHasher => Err(ConversionError::InvalidOptions(
+                        "File Hasher computes checksums live above as soon as you select a file."
+                            .to_string(),
+                    )),
+                    ToolId::FileInspector => Err(ConversionError::InvalidOptions(
+                        "File Inspector displays magic bytes and hex preview live above."
+                            .to_string(),
+                    )),
+                    ToolId::FileCrypto => {
+                        let mode = req_clone
+                            .options
+                            .file_tools
+                            .as_ref()
+                            .and_then(|f| f.crypto_mode.as_deref())
+                            .unwrap_or("encrypt");
+                        if mode == "decrypt" {
+                            conversion_files::decrypt_file_aes256(
+                                &inputs,
+                                out_ref,
+                                &req_clone.options,
+                                &token_for_worker,
+                                &reporter,
+                            )
+                        } else {
+                            conversion_files::encrypt_file_aes256(
+                                &inputs,
+                                out_ref,
+                                &req_clone.options,
+                                &token_for_worker,
+                                &reporter,
+                            )
+                        }
+                    }
                 }
             })
             .await;

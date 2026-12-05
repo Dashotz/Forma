@@ -1,10 +1,10 @@
 # Forma
 
-A lightweight (~3.8 MiB), local-first, privacy-focused file conversion desktop application built with **Tauri 2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS**—inspired by the simplicity of iLovePDF, engineered to run **100% offline** on Windows with an iOS-ready Rust core.
+A lightweight (~4.2 MiB), local-first, privacy-focused file conversion desktop & Android application built with **Tauri 2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS**—engineered to run **100% offline** with zero cloud uploads and zero telemetry.
 
 ---
 
-## 20 Offline Tools
+## 48 Offline Tools
 
 ### PDF Tools (12)
 - **Merge PDF** — Combine multiple PDFs in custom order while preserving page sizes.
@@ -28,14 +28,52 @@ A lightweight (~3.8 MiB), local-first, privacy-focused file conversion desktop a
 - **PDF to PowerPoint (`.pptx`)** — Turns PDF pages into crisp PowerPoint slides (auto-detecting 16:9 widescreen vs. portrait) with PowerPoint-strict OOXML packaging.
 - **CSV to Excel (`.xlsx`)** — RFC-4180 CSV/TSV parser (quoted commas, escaped quotes, auto-fitted columns) to clean `.xlsx` workbooks 100% offline.
 
-### Image Tools (2)
+### Image Tools (3)
 - **Convert Images** — Convert between **PNG, JPG, JFIF, WebP, SVG, GIF, BMP, TIFF, ICO, QOI, TGA, PNM, and HDR** locally (writing PNG, JPG, WebP, BMP, TIFF, GIF, ICO, QOI) with EXIF auto-orientation, quality control, and alpha-flattening warnings.
 - **Resize Images** — High-quality Lanczos3 resizing with an interactive 4-side/corner draggable preview canvas or exact pixel inputs.
+- **Image Studio (Crop & Filters)** — Crop to social/aspect ratios (`1:1`, `4:5`, `16:9`, `9:16`), rotate (`90°`/`180°`/`270°`), flip, apply filters (Grayscale, Invert, Brightness, Contrast, Blur), and automatically strip EXIF/GPS metadata.
+
+### Media Tools (11)
+- **GIF Maker** — Combine a sequence of images into an animated `.gif` with custom FPS, max width, and loop count (100% pure Rust).
+- **GIF Frame Extractor** — Unpack animated GIFs into individual PNG, JPEG, or WebP frames (100% pure Rust).
+- **Audio Inspector & Waveform** — Inspect codec, sample rate, channels, duration, and render a live waveform canvas (`symphonia` pure Rust).
+- **Audio Generator Suite** — Synthesize Tone, Noise (White/Pink/Brown), Frequency Sweep, Binaural Beats, DTMF Keypad Tones, and Metronome clicks to `.wav`.
+- **Audio Editor** — Trim, Volume / Gain, Peak Normalize, Fade In/Out, Speed/Pitch, Reverse, and Mono/Stereo channel mixing to `.wav`.
+- **Audio to WAV** — Convert MP3, FLAC, OGG, M4A/AAC, and WAV to uncompressed 16-bit PCM `.wav` with optional resampling.
+- **Audio Joiner** — Concatenate multiple audio tracks into a single `.wav` with configurable silence gaps.
+- **Video Studio** — Trim, Crop (`1:1`, `9:16`, `4:5`, `16:9`), Resize, Rotate/Flip, Speed, Mute, Compress (CRF), and convert to MP4, WebM, or GIF *(auto-detects user-installed FFmpeg; never bundled)*.
+- **Video Frames & Thumbnails** — Extract a single frame, interval frame snapshots, or a contact-sheet thumbnail grid *(auto-detects user-installed FFmpeg)*.
+- **Extract Audio from Video** — Rip audio tracks from MP4, MKV, WebM, MOV, AVI, or FLV to `.wav` *(auto-detects user-installed FFmpeg)*.
+- **Record & Capture Studio** — Offline Screen Recorder, Webcam Recorder, Voice Recorder, and Webcam Photo with 3-second countdown and local disk save.
+
+### Files & Archives (4)
+- **ZIP Archive Studio** — Create ZIP archives, inspect contents live, or safely extract with Zip Slip & decompression bomb protection.
+- **File Hasher & Checksum Verifier** — Stream SHA-256, SHA-512, SHA-1, and MD5 digests and verify expected hashes.
+- **File Inspector & Hex Viewer** — Detect true file type via magic bytes, MIME guess, and 256-byte hex/ASCII dump.
+- **File Locker (AES-256-GCM)** — Authenticated local file encryption/decryption (`.fenc`) with PBKDF2-HMAC-SHA256.
+
+### Developer & Data (6)
+- **JSON & CSV Studio** — Format, minify, sort keys, flatten JSON, CSV ↔ JSON, and JSON → TypeScript interfaces.
+- **Diff Checker** — Side-by-side inputs with LCS unified line diff.
+- **Regex Tester** — Live matching, capture indices, replacement preview, and common presets.
+- **Encoder & JWT Studio** — Base64, URL & UTM tracking stripper, HTML Entities, Hex, and local JWT decoder.
+- **Passwords, UUID & PII Redactor** — Cryptographic passwords, UUID v4 batches, 256-bit hex keys, and local PII masking.
+- **Timestamp & Cron Helper** — Unix ↔ ISO 8601/local dates and 5-field Cron explainer.
+
+### Text & Design (4)
+- **Text & Social Counter** — Word/character/reading-time stats, live X/IG/LinkedIn/YouTube/SEO limit bars, 8 case converters, line cleanup, and extractors.
+- **Live Markdown Studio** — Split-pane safe Markdown editor & `.md` export.
+- **Color, WCAG & Gradients** — HEX/RGB/HSL converter, WCAG 2.1 AA/AAA contrast checker, and CSS gradient builder.
+- **QR Code Studio** — URL, Text, Wi-Fi, and Contact vCard QR codes exported as PNG or SVG.
+
+### Business & Calc (2)
+- **Unit & Finance Calculators** — Length, mass, temperature, data bytes, speed + Profit Margin, Markup, Compound Interest, and Loan EMI.
+- **Invoice & Receipt Studio** — Printable Invoices, Receipts, and Quotes with line items, tax math, currency selector, and PDF print export.
 
 ---
 
 ## Desktop Experience & Productivity
-- **Command Palette (`Ctrl+K`)** — Instant Raycast-style fuzzy search across all 20 tools, accepted extensions (`jfif`, `svg`, `ocr`, `pptx`), and theme/settings actions.
+- **Command Palette (`Ctrl+K`)** — Instant Raycast-style fuzzy search across all 31 tools, accepted extensions (`jfif`, `svg`, `ocr`, `pptx`, `mp4`, `mp3`, `gif`), and theme/settings actions.
 - **Keyboard Shortcuts** — `Ctrl+K` (Command Palette), `Ctrl+O` (Browse files), `Ctrl+Enter` (Run conversion), `Esc` (Close modal / Back).
 - **Batch Folder Import** — Multi-file tools include **Add entire folder** to scan and queue up to 100 matching files in one click (skipping hidden and Office lock files).
 - **In-App Output Preview Lightbox** — Click **Preview** on any generated PDF or image to inspect it full-size right inside Forma (with keyboard `←`/`→` multi-page PDF navigation).
@@ -52,6 +90,7 @@ forma/
 ├── crates/
 │   ├── conversion-core/      # UI-agnostic models, magic-byte inspection, limits, batch scanner, temp workspaces
 │   ├── conversion-images/    # Rust image + resvg decoding/encoding, EXIF orientation, Lanczos3 resize, thumbnails
+│   ├── conversion-media/     # Pure-Rust GIF, Symphonia audio inspect/edit/join/gen + auto-detected FFmpeg video engine
 │   ├── conversion-pdf/       # lopdf manipulation, Organize/Compress/Watermark/Numbers/OCR/AES-256/Markdown, PdfRenderer
 │   └── conversion-office/    # Office -> PDF, Word PDF Reflow, (X,Y) grid Excel, PowerPoint .pptx, CSV -> Excel
 ├── src-tauri/                # Tauri 2 shell, JobManager, CLI args, single-instance, Windows context menu
@@ -102,4 +141,5 @@ Release artifacts are written to:
 ### Further Documentation
 - [Architecture, Security & License Matrix](docs/ARCHITECTURE.md)
 - [Release Checklist, Code Signing & Updates](docs/RELEASE_AND_SIGNING.md)
+- [Building Forma for Android & Google Play Store](docs/ANDROID_BUILD_GUIDE.md)
 - [Building Forma for iOS (macOS + Xcode)](docs/IOS_BUILD_GUIDE.md)

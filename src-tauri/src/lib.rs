@@ -1,5 +1,7 @@
 mod context_menu;
+mod file_commands;
 mod jobs;
+mod media_commands;
 
 use context_menu::ContextMenuStatus;
 use conversion_core::{
@@ -79,6 +81,17 @@ fn parse_cli_args_from<I: IntoIterator<Item = String>>(iter: I) -> LaunchContext
                 "pdf-unlock" => Some(ToolId::PdfUnlock),
                 "csv-to-excel" => Some(ToolId::CsvToExcel),
                 "markdown-to-pdf" => Some(ToolId::MarkdownToPdf),
+                "gif-extract" => Some(ToolId::GifExtract),
+                "images-to-gif" => Some(ToolId::ImagesToGif),
+                "audio-inspect" => Some(ToolId::AudioInspect),
+                "audio-generate" => Some(ToolId::AudioGenerate),
+                "audio-edit" => Some(ToolId::AudioEdit),
+                "audio-to-wav" => Some(ToolId::AudioToWav),
+                "audio-join" => Some(ToolId::AudioJoin),
+                "video-frames" => Some(ToolId::VideoFrames),
+                "video-edit" => Some(ToolId::VideoEdit),
+                "video-extract-audio" => Some(ToolId::VideoExtractAudio),
+                "media-capture" => Some(ToolId::MediaCapture),
                 _ => None,
             };
             i += 2;
@@ -130,6 +143,20 @@ fn inspect_files(paths: Vec<String>) -> Vec<Result<FileInfo, String>> {
         .into_iter()
         .map(|p| inspect_file(&PathBuf::from(p)).map_err(|e| e.to_string()))
         .collect()
+}
+
+#[tauri::command]
+async fn inspect_audio(
+    path: String,
+    peak_buckets: Option<usize>,
+) -> Result<conversion_media::AudioSummary, String> {
+    let buckets = peak_buckets.unwrap_or(120);
+    tokio::task::spawn_blocking(move || {
+        conversion_media::inspect_audio_file(&PathBuf::from(path), buckets)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -220,6 +247,15 @@ fn open_output_file(app: AppHandle, path: String) -> Result<(), String> {
             | "xlsx"
             | "pptx"
             | "txt"
+            | "wav"
+            | "mp3"
+            | "flac"
+            | "ogg"
+            | "m4a"
+            | "mp4"
+            | "webm"
+            | "mov"
+            | "mkv"
     ) {
         return Err(format!("Refusing to open unsupported file type '.{ext}'."));
     }
@@ -330,11 +366,23 @@ fn get_platform_capabilities() -> PlatformCapabilities {
         ToolId::ImagesToPdf,
         ToolId::ImageConvert,
         ToolId::ImageResize,
+        ToolId::ImageEdit,
         ToolId::PdfToWord,
         ToolId::PdfToExcel,
         ToolId::PdfToPptx,
         ToolId::CsvToExcel,
         ToolId::MarkdownToPdf,
+        ToolId::GifExtract,
+        ToolId::ImagesToGif,
+        ToolId::AudioInspect,
+        ToolId::AudioGenerate,
+        ToolId::AudioEdit,
+        ToolId::AudioToWav,
+        ToolId::AudioJoin,
+        ToolId::ZipStudio,
+        ToolId::FileHasher,
+        ToolId::FileInspector,
+        ToolId::FileCrypto,
     ];
     // PDF-to-Images uses Windows.Data.Pdf on Windows (and PDFKit on iOS once linked on Mac)
     if cfg!(any(windows, target_os = "ios")) {
@@ -344,9 +392,13 @@ fn get_platform_capabilities() -> PlatformCapabilities {
     if cfg!(windows) {
         tools.push(ToolId::PdfOcr);
     }
-    // Office-to-PDF requires a desktop Office engine (Microsoft Office or LibreOffice)
+    // Office-to-PDF and desktop Video/Capture tools require desktop capabilities
     if !is_mobile {
         tools.push(ToolId::OfficeToPdf);
+        tools.push(ToolId::VideoFrames);
+        tools.push(ToolId::VideoEdit);
+        tools.push(ToolId::VideoExtractAudio);
+        tools.push(ToolId::MediaCapture);
     }
 
     PlatformCapabilities {
@@ -413,6 +465,13 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_launch_context,
             inspect_files,
+            inspect_audio,
+            media_commands::get_ffmpeg_status,
+            media_commands::inspect_video,
+            media_commands::save_captured_media,
+            file_commands::inspect_zip,
+            file_commands::compute_hashes,
+            file_commands::inspect_file_deep_cmd,
             list_folder_files,
             start_job,
             cancel_job,

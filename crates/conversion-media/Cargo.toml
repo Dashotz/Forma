@@ -1,0 +1,14 @@
+[package]
+name = "conversion-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+conversion-core = { path = "../conversion-core" }
+conversion-images = { path = "../conversion-images" }
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+symphonia.workspace = true
+

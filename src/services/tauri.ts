@@ -3,13 +3,20 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AudioSummary,
   ContextMenuStatus,
+  DeepFileInspection,
   DiagnosticsInfo,
+  FfmpegStatus,
+  FileHashReport,
   FileInfo,
   JobEvent,
   JobRequest,
   LaunchContext,
+  OutputArtifact,
   PlatformCapabilities,
+  VideoSummary,
+  ZipArchiveSummary,
 } from "../types/forma";
 import { TOOLS } from "../types/forma";
 
@@ -27,6 +34,40 @@ export async function inspectFiles(
 ): Promise<Array<{ Ok?: FileInfo; Err?: string }>> {
   if (!isTauriRuntime()) return [];
   return invoke("inspect_files", { paths });
+}
+
+export async function inspectAudio(
+  path: string,
+  peakBuckets = 120
+): Promise<AudioSummary | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<AudioSummary>("inspect_audio", { path, peakBuckets });
+}
+
+export async function getFfmpegStatus(): Promise<FfmpegStatus> {
+  if (!isTauriRuntime()) {
+    return { available: false, note: "Run Forma as a desktop app to use local FFmpeg." };
+  }
+  return invoke<FfmpegStatus>("get_ffmpeg_status");
+}
+
+export async function inspectVideo(path: string): Promise<VideoSummary | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<VideoSummary>("inspect_video", { path });
+}
+
+export async function saveCapturedMedia(
+  bytes: Uint8Array,
+  ext: string,
+  stem: string,
+  outputDir: string | null
+): Promise<OutputArtifact> {
+  return invoke<OutputArtifact>("save_captured_media", {
+    bytes: Array.from(bytes),
+    ext,
+    stem,
+    outputDir,
+  });
 }
 
 export async function listFolderFiles(
@@ -166,10 +207,30 @@ export async function pickFiles(
   const selected = await open({
     multiple,
     directory: false,
-    filters: [{ name: "Supported files", extensions }],
+    filters:
+      extensions.length > 0
+        ? [{ name: "Supported files", extensions }]
+        : undefined,
   });
   if (!selected) return [];
   return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function inspectZip(path: string): Promise<ZipArchiveSummary | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<ZipArchiveSummary>("inspect_zip", { path });
+}
+
+export async function computeHashes(path: string): Promise<FileHashReport | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<FileHashReport>("compute_hashes", { path });
+}
+
+export async function inspectFileDeep(
+  path: string
+): Promise<DeepFileInspection | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<DeepFileInspection>("inspect_file_deep_cmd", { path });
 }
 
 export async function pickFolder(): Promise<string | null> {

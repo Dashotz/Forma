@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { formatBytes, getToolById, TOOLS } from "./forma";
 
 describe("forma tool registry and helpers", () => {
-  it("registers all 20 tools with unique IDs and valid minFiles", () => {
+  it("registers all 48 tools with unique IDs and valid minFiles", () => {
     const ids = new Set(TOOLS.map((t) => t.id));
     expect(ids.size).toBe(TOOLS.length);
-    expect(TOOLS.length).toBe(20);
+    expect(TOOLS.length).toBe(48);
 
     for (const tool of TOOLS) {
-      expect(tool.minFiles).toBeGreaterThanOrEqual(1);
-      expect(tool.acceptedExtensions.length).toBeGreaterThan(0);
+      expect(tool.minFiles).toBeGreaterThanOrEqual(0);
+      if (tool.minFiles > 0 && tool.category !== "files") {
+        expect(tool.acceptedExtensions.length).toBeGreaterThan(0);
+      }
       expect(getToolById(tool.id).id).toBe(tool.id);
     }
   });

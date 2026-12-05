@@ -26,6 +26,22 @@ pub enum ToolId {
     CsvToExcel,
     PdfOrganize,
     MarkdownToPdf,
+    GifExtract,
+    ImagesToGif,
+    AudioInspect,
+    AudioGenerate,
+    AudioEdit,
+    AudioToWav,
+    AudioJoin,
+    VideoFrames,
+    VideoEdit,
+    VideoExtractAudio,
+    MediaCapture,
+    ZipStudio,
+    FileHasher,
+    FileInspector,
+    FileCrypto,
+    ImageEdit,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,6 +154,51 @@ pub struct PageInstruction {
     pub rotation_delta: i32,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaOptions {
+    pub gif_fps: Option<u8>,
+    pub gif_max_width: Option<u32>,
+    pub gif_loop_count: Option<u16>,
+    pub gen_mode: Option<String>,
+    pub waveform: Option<String>,
+    pub noise_type: Option<String>,
+    pub frequency_hz: Option<f32>,
+    pub end_frequency_hz: Option<f32>,
+    pub beat_hz: Option<f32>,
+    pub duration_secs: Option<f32>,
+    pub dtmf_digits: Option<String>,
+    pub bpm: Option<u16>,
+    pub beats_per_bar: Option<u8>,
+    pub sample_rate: Option<u32>,
+    // Audio Editor / Joiner / WAV Converter options
+    pub trim_start_secs: Option<f32>,
+    pub trim_end_secs: Option<f32>,
+    pub volume_db: Option<f32>,
+    pub normalize_peak: Option<bool>,
+    pub fade_in_secs: Option<f32>,
+    pub fade_out_secs: Option<f32>,
+    pub speed_factor: Option<f32>,
+    pub reverse_audio: Option<bool>,
+    pub remove_silence: Option<bool>,
+    pub silence_threshold_db: Option<f32>,
+    pub silence_min_secs: Option<f32>,
+    pub channel_mode: Option<String>,
+    pub join_gap_secs: Option<f32>,
+    pub join_crossfade_secs: Option<f32>,
+    // Video Studio & Frame Extractor options
+    pub video_format: Option<String>,
+    pub video_crf: Option<u8>,
+    pub video_crop_aspect: Option<String>,
+    pub video_max_width: Option<u32>,
+    pub video_rotate: Option<String>,
+    pub video_mute: Option<bool>,
+    pub frame_mode: Option<String>,
+    pub frame_timestamp_secs: Option<f32>,
+    pub frame_interval_secs: Option<f32>,
+    pub sheet_columns: Option<u8>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobOptions {
@@ -188,8 +249,43 @@ pub struct JobOptions {
     // PDF Organize (ordered kept pages + per-page rotation delta)
     pub page_instructions: Option<Vec<PageInstruction>>,
 
+    // Media Tools (GIF Maker / Audio Generator)
+    pub media: Option<MediaOptions>,
+
+    // Files & Archives Tools (ZIP / AES-256 File Locker)
+    pub file_tools: Option<FileToolOptions>,
+
+    // Image Studio (Crop, Rotate/Flip, Filters, EXIF Strip)
+    pub image_edit: Option<ImageEditOptions>,
+
     // Optional custom output filename stem (for merge / images-to-pdf)
     pub output_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageEditOptions {
+    /// "none" | "1:1" | "4:5" | "16:9" | "9:16"
+    pub crop_aspect: Option<String>,
+    /// 0 | 90 | 180 | 270
+    pub rotate_degrees: Option<u16>,
+    pub flip_horizontal: Option<bool>,
+    pub flip_vertical: Option<bool>,
+    pub grayscale: Option<bool>,
+    pub invert: Option<bool>,
+    pub brightness: Option<i32>,
+    pub contrast: Option<f32>,
+    pub blur_sigma: Option<f32>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileToolOptions {
+    /// "create" | "extract"
+    pub zip_mode: Option<String>,
+    /// "encrypt" | "decrypt"
+    pub crypto_mode: Option<String>,
+    pub crypto_password: Option<String>,
 }
 
 impl Default for JobOptions {
@@ -220,6 +316,9 @@ impl Default for JobOptions {
             pdf_password: None,
             pdf_owner_password: None,
             page_instructions: None,
+            media: None,
+            file_tools: None,
+            image_edit: None,
             output_name: None,
         }
     }

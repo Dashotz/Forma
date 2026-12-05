@@ -235,3 +235,42 @@ fn converts_vector_svg_to_png_and_ico() {
     assert_eq!(ico_out.len(), 1);
     assert!(ico_out[0].name.ends_with(".ico"));
 }
+
+#[test]
+fn edits_image_crop_rotate_flip_and_filters() {
+    let ws = TempWorkspace::new().unwrap();
+    let src = ws.file_path("wide.png");
+    image::RgbImage::from_pixel(120, 60, image::Rgb([80, 140, 220]))
+        .save(&src)
+        .unwrap();
+
+    let out_dir = ws.path().join("out");
+    let cancel = CancellationToken::new();
+    let reporter: ProgressReporter = Arc::new(|_, _, _| {});
+
+    let (outputs, _) = crate::edit_images(
+        &[src],
+        Some(&out_dir),
+        &JobOptions {
+            target_format: Some(ImageTargetFormat::Png),
+            image_edit: Some(conversion_core::ImageEditOptions {
+                crop_aspect: Some("1:1".to_string()),
+                rotate_degrees: Some(90),
+                flip_horizontal: Some(true),
+                grayscale: Some(true),
+                brightness: Some(10),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        &cancel,
+        &reporter,
+    )
+    .unwrap();
+    assert_eq!(outputs.len(), 1);
+    let dims = image::ImageReader::open(&outputs[0].path)
+        .unwrap()
+        .into_dimensions()
+        .unwrap();
+    assert_eq!(dims, (60, 60));
+}

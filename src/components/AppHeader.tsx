@@ -15,6 +15,11 @@ const SECTION_TITLES: Record<NavSection, string> = {
   pdf: "PDF Tools",
   office: "Office Conversions",
   images: "Image Tools",
+  media: "Media Tools",
+  files: "Files & Archives",
+  developer: "Developer & Data",
+  "text-design": "Text & Design",
+  business: "Business & Calc",
   settings: "Settings & Diagnostics",
 };
 

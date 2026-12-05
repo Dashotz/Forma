@@ -1,5 +1,10 @@
 import { FolderOpen, RotateCcw } from "lucide-react";
+import { FileHasherPanel } from "../features/files/FileHasherPanel";
+import { FileInspectorPanel } from "../features/files/FileInspectorPanel";
+import { FilesOptions } from "../features/files/FilesOptions";
+import { ImageEditOptions } from "../features/images/ImageEditOptions";
 import { ImageOptions } from "../features/images/ImageOptions";
+import { MediaOptions } from "../features/media/MediaOptions";
 import { OfficeOptions } from "../features/office/OfficeOptions";
 import { PdfCoreOptions } from "../features/pdf/PdfCoreOptions";
 import { PdfPageOrganizer } from "../features/pdf/PdfPageOrganizer";
@@ -52,6 +57,13 @@ export function ConversionOptions({
         pillClass={pillClass}
         update={update}
       />
+      {tool === "image-edit" && (
+        <ImageEditOptions
+          options={options}
+          pillClass={pillClass}
+          update={update}
+        />
+      )}
       <PdfCoreOptions
         tool={tool}
         options={options}
@@ -73,6 +85,25 @@ export function ConversionOptions({
       />
       <PdfSecurityOptions tool={tool} options={options} update={update} />
       <OfficeOptions tool={tool} />
+      <MediaOptions
+        tool={tool}
+        options={options}
+        outputDir={outputDir}
+        primaryFile={primaryFile}
+        pillClass={pillClass}
+        update={update}
+      />
+      <FilesOptions
+        tool={tool}
+        options={options}
+        primaryFile={primaryFile}
+        pillClass={pillClass}
+        update={update}
+      />
+      {tool === "file-hasher" && <FileHasherPanel primaryFile={primaryFile} />}
+      {tool === "file-inspector" && (
+        <FileInspectorPanel primaryFile={primaryFile} />
+      )}
 
       {/* Output destination folder */}
       <div className="border-t border-zinc-200/80 pt-3.5 dark:border-zinc-800">

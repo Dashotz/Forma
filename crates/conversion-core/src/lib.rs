@@ -2,6 +2,7 @@ pub mod batch;
 pub mod errors;
 pub mod files;
 pub mod jobs;
+pub mod magic;
 
 pub use batch::{list_matching_files_in_folder, validate_output_dir, MAX_BATCH_FOLDER_FILES};
 
@@ -11,10 +12,10 @@ pub use files::{
     sanitize_filename, unique_output_path, DetectedFormat, FileInfo, TempWorkspace,
 };
 pub use jobs::{
-    parse_page_ranges, CancellationToken, CompressionLevel, ImageTargetFormat, JobEvent,
-    JobOptions, JobRequest, JobResult, JobState, OcrOutputMode, OutputArtifact, PageInstruction,
-    PageNumberFormat, PageNumberPosition, PageOrientation, PdfPageSize, ProgressReporter,
-    SplitMode, ToolId, WatermarkPosition,
+    parse_page_ranges, CancellationToken, CompressionLevel, FileToolOptions, ImageEditOptions,
+    ImageTargetFormat, JobEvent, JobOptions, JobRequest, JobResult, JobState, MediaOptions,
+    OcrOutputMode, OutputArtifact, PageInstruction, PageNumberFormat, PageNumberPosition,
+    PageOrientation, PdfPageSize, ProgressReporter, SplitMode, ToolId, WatermarkPosition,
 };
 
 #[cfg(test)]

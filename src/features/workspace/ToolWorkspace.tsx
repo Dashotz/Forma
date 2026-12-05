@@ -3,6 +3,7 @@ import { ConversionOptions } from "../../components/ConversionOptions";
 import { ConversionStatus } from "../../components/ConversionStatus";
 import { FileDropzone } from "../../components/FileDropzone";
 import { FileList } from "../../components/FileList";
+import { DeveloperWorkspace } from "../developer/DeveloperWorkspace";
 import type {
   FileInfo,
   JobEvent,
@@ -67,21 +68,37 @@ export function ToolWorkspace({
   onDismissJob,
   onRun,
 }: ToolWorkspaceProps) {
+  if (tool.clientOnly) {
+    return (
+      <div className="mx-auto max-w-5xl">
+        <DeveloperWorkspace tool={tool.id} />
+      </div>
+    );
+  }
+
   const isVisualTool =
     tool.id === "pdf-organize" || tool.id === "image-resize";
+  const needsFiles = tool.minFiles > 0;
+  const isInspectOnly =
+    tool.id === "audio-inspect" ||
+    tool.id === "media-capture" ||
+    tool.id === "file-hasher" ||
+    tool.id === "file-inspector";
 
   return (
     <div
       className={`mx-auto space-y-4 ${isVisualTool ? "max-w-5xl" : "max-w-4xl"}`}
     >
-      <FileDropzone
-        tool={tool}
-        isDragging={isDragging}
-        compact={files.length > 0}
-        isMobile={capabilities.isMobile}
-        onBrowse={onBrowse}
-        onAddFolder={onAddFolder}
-      />
+      {needsFiles && (
+        <FileDropzone
+          tool={tool}
+          isDragging={isDragging}
+          compact={files.length > 0}
+          isMobile={capabilities.isMobile}
+          onBrowse={onBrowse}
+          onAddFolder={onAddFolder}
+        />
+      )}
 
       {inspectErrors.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50/70 p-3 dark:border-red-500/30 dark:bg-red-500/10">
@@ -120,7 +137,7 @@ export function ToolWorkspace({
         onClear={onClearFiles}
       />
 
-      {files.length > 0 && (
+      {(files.length > 0 || !needsFiles) && (
         <ConversionOptions
           tool={tool.id}
           options={options}
@@ -144,27 +161,29 @@ export function ToolWorkspace({
       />
 
       {/* Persistent action bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          {files.length < tool.minFiles
-            ? `Add at least ${tool.minFiles} ${
-                tool.minFiles === 1 ? "file" : "files"
-              } to continue.`
-            : hasEncryptedPdf
-              ? "Remove password-protected PDFs before running."
-              : "Source files are never modified."}
-        </p>
+      {!isInspectOnly && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {files.length < tool.minFiles
+              ? `Add at least ${tool.minFiles} ${
+                  tool.minFiles === 1 ? "file" : "files"
+                } to continue.`
+              : hasEncryptedPdf
+                ? "Remove password-protected PDFs before running."
+                : "Source files are never modified."}
+          </p>
 
-        <button
-          type="button"
-          disabled={!canRun}
-          onClick={onRun}
-          className="inline-flex min-h-10 sm:min-h-9 w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-indigo-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Play className="h-3.5 w-3.5 fill-current" />
-          <span>{tool.actionLabel}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            disabled={!canRun}
+            onClick={onRun}
+            className="inline-flex min-h-10 sm:min-h-9 w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-indigo-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span>{tool.actionLabel}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

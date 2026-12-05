@@ -1,3 +1,5 @@
+export { getToolById, TOOLS } from "./tools";
+
 export type ToolId =
   | "image-convert"
   | "images-to-pdf"
@@ -15,14 +17,60 @@ export type ToolId =
   | "pdf-to-pptx"
   | "pdf-ocr"
   | "image-resize"
+  | "image-edit"
   | "pdf-protect"
   | "pdf-unlock"
   | "csv-to-excel"
-  | "markdown-to-pdf";
+  | "markdown-to-pdf"
+  | "gif-extract"
+  | "images-to-gif"
+  | "audio-inspect"
+  | "audio-generate"
+  | "audio-edit"
+  | "audio-to-wav"
+  | "audio-join"
+  | "video-frames"
+  | "video-edit"
+  | "video-extract-audio"
+  | "media-capture"
+  | "zip-studio"
+  | "file-hasher"
+  | "file-inspector"
+  | "file-crypto"
+  | "dev-json-csv"
+  | "dev-diff"
+  | "dev-regex"
+  | "dev-encode"
+  | "dev-secrets"
+  | "dev-time-cron"
+  | "text-studio"
+  | "markdown-studio"
+  | "color-studio"
+  | "qr-studio"
+  | "unit-calc"
+  | "invoice-studio";
 
-export type ToolCategory = "pdf" | "office" | "images";
+export type ToolCategory =
+  | "pdf"
+  | "office"
+  | "images"
+  | "media"
+  | "files"
+  | "developer"
+  | "text-design"
+  | "business";
 
-export type NavSection = "home" | "pdf" | "office" | "images" | "settings";
+export type NavSection =
+  | "home"
+  | "pdf"
+  | "office"
+  | "images"
+  | "media"
+  | "files"
+  | "developer"
+  | "text-design"
+  | "business"
+  | "settings";
 
 export type DetectedFormat =
   | "pdf"
@@ -40,6 +88,10 @@ export type DetectedFormat =
   | "svg"
   | "csv"
   | "markdown"
+  | "audio"
+  | "video"
+  | "archive"
+  | "encrypted"
   | "docx"
   | "xlsx"
   | "pptx"
@@ -98,6 +150,130 @@ export interface PageInstruction {
   rotationDelta: number;
 }
 
+export interface MediaOptions {
+  gifFps?: number;
+  gifMaxWidth?: number;
+  gifLoopCount?: number;
+  genMode?: "tone" | "noise" | "sweep" | "binaural" | "dtmf" | "metronome";
+  waveform?: "sine" | "square" | "sawtooth" | "triangle";
+  noiseType?: "white" | "pink" | "brown";
+  frequencyHz?: number;
+  endFrequencyHz?: number;
+  beatHz?: number;
+  durationSecs?: number;
+  dtmfDigits?: string;
+  bpm?: number;
+  beatsPerBar?: number;
+  sampleRate?: number;
+  trimStartSecs?: number;
+  trimEndSecs?: number;
+  volumeDb?: number;
+  normalizePeak?: boolean;
+  fadeInSecs?: number;
+  fadeOutSecs?: number;
+  speedFactor?: number;
+  reverseAudio?: boolean;
+  removeSilence?: boolean;
+  silenceThresholdDb?: number;
+  silenceMinSecs?: number;
+  channelMode?: "keep" | "mono" | "stereo" | "swap" | "left" | "right";
+  joinGapSecs?: number;
+  joinCrossfadeSecs?: number;
+  videoFormat?: "mp4" | "webm" | "gif";
+  videoCrf?: number;
+  videoCropAspect?: string;
+  videoMaxWidth?: number;
+  videoRotate?: string;
+  videoMute?: boolean;
+  frameMode?: "single" | "interval" | "sheet";
+  frameTimestampSecs?: number;
+  frameIntervalSecs?: number;
+  sheetColumns?: number;
+}
+
+export interface FfmpegStatus {
+  available: boolean;
+  note: string;
+}
+
+export interface VideoSummary {
+  fileName: string;
+  sizeBytes: number;
+  durationSecs: number;
+  width: number;
+  height: number;
+  fps: number;
+  videoCodec: string;
+  audioCodec?: string | null;
+  hasAudio: boolean;
+}
+
+export interface AudioSummary {
+  fileName: string;
+  sizeBytes: number;
+  codec: string;
+  sampleRate: number;
+  channels: number;
+  bitsPerSample?: number | null;
+  durationSecs: number;
+  waveformPeaks: number[];
+  warnings: string[];
+}
+
+export interface FileToolOptions {
+  zipMode?: "create" | "extract";
+  cryptoMode?: "encrypt" | "decrypt";
+  cryptoPassword?: string;
+}
+
+export interface ZipEntryInfo {
+  name: string;
+  compressedBytes: number;
+  uncompressedBytes: number;
+  isDir: boolean;
+}
+
+export interface ZipArchiveSummary {
+  fileName: string;
+  archiveBytes: number;
+  entryCount: number;
+  totalUncompressedBytes: number;
+  entries: ZipEntryInfo[];
+}
+
+export interface FileHashReport {
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+  sha512: string;
+  sha1: string;
+  md5: string;
+}
+
+export interface DeepFileInspection {
+  fileName: string;
+  path: string;
+  sizeBytes: number;
+  extension: string;
+  detectedFormat: string;
+  mimeGuess: string;
+  isLikelyText: boolean;
+  previewByteCount: number;
+  hexLines: string[];
+}
+
+export interface ImageEditOptions {
+  cropAspect?: "none" | "1:1" | "4:5" | "16:9" | "9:16";
+  rotateDegrees?: 0 | 90 | 180 | 270;
+  flipHorizontal?: boolean;
+  flipVertical?: boolean;
+  grayscale?: boolean;
+  invert?: boolean;
+  brightness?: number;
+  contrast?: number;
+  blurSigma?: number;
+}
+
 export interface JobOptions {
   targetFormat?: ImageTargetFormat;
   quality?: number;
@@ -124,6 +300,9 @@ export interface JobOptions {
   pdfPassword?: string;
   pdfOwnerPassword?: string;
   pageInstructions?: PageInstruction[];
+  media?: MediaOptions;
+  fileTools?: FileToolOptions;
+  imageEdit?: ImageEditOptions;
   outputName?: string;
 }
 
@@ -210,259 +389,7 @@ export interface ToolDefinition {
   allowMultiple: boolean;
   minFiles: number;
   actionLabel: string;
-}
-
-export const TOOLS: ToolDefinition[] = [
-  {
-    id: "pdf-merge",
-    name: "Merge PDF",
-    shortName: "Merge",
-    description: "Combine multiple PDF documents in the exact order you choose.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 2,
-    actionLabel: "Merge PDFs",
-  },
-  {
-    id: "pdf-split",
-    name: "Split PDF",
-    shortName: "Split",
-    description: "Extract individual pages or custom ranges into separate PDF files.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "Single PDF file",
-    allowMultiple: false,
-    minFiles: 1,
-    actionLabel: "Split PDF",
-  },
-  {
-    id: "pdf-rotate",
-    name: "Rotate PDF",
-    shortName: "Rotate",
-    description: "Rotate all pages or selected page ranges clockwise by 90°, 180°, or 270°.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Rotate PDF",
-  },
-  {
-    id: "pdf-organize",
-    name: "Organize PDF",
-    shortName: "Organize",
-    description: "Visually reorder, rotate, or delete individual pages from a PDF document.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "Single PDF file",
-    allowMultiple: false,
-    minFiles: 1,
-    actionLabel: "Save Organized PDF",
-  },
-  {
-    id: "pdf-compress",
-    name: "Compress PDF",
-    shortName: "Compress",
-    description: "Reduce PDF file size using lossless stream optimization or image re-encoding.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Compress PDF",
-  },
-  {
-    id: "pdf-watermark",
-    name: "Watermark PDF",
-    shortName: "Watermark",
-    description: "Stamp clean semi-transparent text watermarks across all or selected pages.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Apply Watermark",
-  },
-  {
-    id: "pdf-page-numbers",
-    name: "Page Numbers",
-    shortName: "Numbering",
-    description: "Add formatted page numbers to footers or headers with custom starting index.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Add Page Numbers",
-  },
-  {
-    id: "pdf-ocr",
-    name: "OCR Scanned PDF",
-    shortName: "OCR",
-    description: "Make scanned PDFs searchable or extract text locally using Windows built-in OCR.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "Single PDF file",
-    allowMultiple: false,
-    minFiles: 1,
-    actionLabel: "Run Offline OCR",
-  },
-  {
-    id: "pdf-protect",
-    name: "Protect PDF",
-    shortName: "Protect",
-    description: "Encrypt PDF documents with a password using AES-256 encryption locally.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Protect PDF",
-  },
-  {
-    id: "pdf-unlock",
-    name: "Unlock PDF",
-    shortName: "Unlock",
-    description: "Remove password protection from encrypted PDF files using your password.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "Encrypted PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Unlock PDF",
-  },
-  {
-    id: "pdf-to-images",
-    name: "PDF to Images",
-    shortName: "PDF → Img",
-    description: "Render PDF pages as crisp PNG, JPEG, or WebP images at custom DPI.",
-    category: "pdf",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "Single PDF file",
-    allowMultiple: false,
-    minFiles: 1,
-    actionLabel: "Export Images",
-  },
-  {
-    id: "images-to-pdf",
-    name: "Images to PDF",
-    shortName: "Img → PDF",
-    description: "Turn one or more images (PNG, JPG, JFIF, WebP, GIF, BMP, TIFF, ICO, QOI, TGA) into a clean PDF.",
-    category: "pdf",
-    acceptedExtensions: [
-      "png", "jpg", "jpeg", "jfif", "webp", "svg", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm", "ppm", "pgm", "pbm", "hdr",
-    ],
-    acceptedLabel: "PNG, JPG, JFIF, WebP, SVG, GIF, BMP, TIFF, ICO, QOI, TGA, PNM, HDR",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Create PDF",
-  },
-  {
-    id: "markdown-to-pdf",
-    name: "Markdown to PDF",
-    shortName: "MD → PDF",
-    description: "Convert Markdown (.md) and plain text (.txt) documents into clean, paginated PDFs offline.",
-    category: "pdf",
-    acceptedExtensions: ["md", "markdown", "txt"],
-    acceptedLabel: "Markdown (.md), Text (.txt)",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Create PDF",
-  },
-  {
-    id: "image-convert",
-    name: "Convert Images",
-    shortName: "Convert",
-    description: "Convert between PNG, JPG, JFIF, WebP, GIF, BMP, TIFF, ICO, QOI, TGA, PNM, and HDR locally.",
-    category: "images",
-    acceptedExtensions: [
-      "png", "jpg", "jpeg", "jfif", "webp", "svg", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm", "ppm", "pgm", "pbm", "hdr",
-    ],
-    acceptedLabel: "PNG, JPG, JFIF, WebP, SVG, GIF, BMP, TIFF, ICO, QOI, TGA, PNM, HDR",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert Images",
-  },
-  {
-    id: "image-resize",
-    name: "Resize Images",
-    shortName: "Resize",
-    description: "Resize images interactively by dragging sides or entering exact pixel dimensions.",
-    category: "images",
-    acceptedExtensions: [
-      "png", "jpg", "jpeg", "jfif", "webp", "svg", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm", "ppm", "pgm", "pbm", "hdr",
-    ],
-    acceptedLabel: "PNG, JPG, JFIF, WebP, SVG, GIF, BMP, TIFF, ICO, QOI, TGA, PNM, HDR",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Resize Images",
-  },
-  {
-    id: "office-to-pdf",
-    name: "Office to PDF",
-    shortName: "Office → PDF",
-    description: "Convert Word, Excel, and PowerPoint documents to PDF using your local Office engine.",
-    category: "office",
-    acceptedExtensions: ["docx", "doc", "xlsx", "xls", "pptx", "ppt"],
-    acceptedLabel: "DOCX, DOC, XLSX, XLS, PPTX, PPT",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert to PDF",
-  },
-  {
-    id: "pdf-to-word",
-    name: "PDF to Word",
-    shortName: "PDF → Word",
-    description: "Extract PDF text into an editable Word (.docx) document offline (best-effort).",
-    category: "office",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert to Word",
-  },
-  {
-    id: "pdf-to-excel",
-    name: "PDF to Excel",
-    shortName: "PDF → Excel",
-    description: "Extract PDF text and tabular rows into an Excel (.xlsx) workbook offline (best-effort).",
-    category: "office",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert to Excel",
-  },
-  {
-    id: "pdf-to-pptx",
-    name: "PDF to PowerPoint",
-    shortName: "PDF → PPTX",
-    description: "Turn PDF pages into crisp PowerPoint (.pptx) presentation slides offline.",
-    category: "office",
-    acceptedExtensions: ["pdf"],
-    acceptedLabel: "PDF files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert to PowerPoint",
-  },
-  {
-    id: "csv-to-excel",
-    name: "CSV to Excel",
-    shortName: "CSV → Excel",
-    description: "Convert CSV and TSV spreadsheets into clean, auto-fitted Excel (.xlsx) workbooks offline.",
-    category: "office",
-    acceptedExtensions: ["csv", "tsv"],
-    acceptedLabel: "CSV, TSV files",
-    allowMultiple: true,
-    minFiles: 1,
-    actionLabel: "Convert to Excel",
-  },
-];
-
-export function getToolById(id: ToolId): ToolDefinition {
-  return TOOLS.find((t) => t.id === id) ?? TOOLS[0];
+  clientOnly?: boolean;
 }
 
 export function formatBytes(bytes: number): string {
@@ -471,4 +398,3 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
-

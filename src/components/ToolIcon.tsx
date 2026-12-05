@@ -1,23 +1,50 @@
 import {
+  Activity,
+  AudioWaveform,
+  Binary,
+  Braces,
+  Calculator,
+  Clapperboard,
+  Clock,
+  Code2,
+  Crop,
+  FileArchive,
+  FileAudio,
   FileCode2,
+  FileDiff,
+  FileEdit,
   FileImage,
   FilePlus2,
   Files,
   FileSpreadsheet,
   FileType2,
   FileUp,
+  Film,
+  Fingerprint,
   Hash,
   Image as ImageIcon,
+  KeyRound,
+  Layers,
   LayoutGrid,
+  ListMusic,
   Lock,
   LockOpen,
   Maximize,
   Minimize2,
+  Music,
+  Palette,
   Presentation,
+  QrCode,
+  Receipt,
+  Regex,
   RotateCw,
   ScanText,
   Scissors,
+  Shield,
+  SlidersHorizontal,
   Stamp,
+  Type,
+  Video,
 } from "lucide-react";
 import type { ToolId } from "../types/forma";
 
@@ -61,6 +88,8 @@ export function ToolIcon({ tool, className = "h-4 w-4" }: ToolIconProps) {
       return <ScanText {...props} />;
     case "image-resize":
       return <Maximize {...props} />;
+    case "image-edit":
+      return <Crop {...props} />;
     case "pdf-protect":
       return <Lock {...props} />;
     case "pdf-unlock":
@@ -69,6 +98,60 @@ export function ToolIcon({ tool, className = "h-4 w-4" }: ToolIconProps) {
       return <FileSpreadsheet {...props} />;
     case "markdown-to-pdf":
       return <FileCode2 {...props} />;
+    case "images-to-gif":
+      return <Film {...props} />;
+    case "gif-extract":
+      return <Layers {...props} />;
+    case "audio-inspect":
+      return <AudioWaveform {...props} />;
+    case "audio-generate":
+      return <Activity {...props} />;
+    case "audio-edit":
+      return <SlidersHorizontal {...props} />;
+    case "audio-to-wav":
+      return <Music {...props} />;
+    case "audio-join":
+      return <ListMusic {...props} />;
+    case "video-edit":
+      return <Clapperboard {...props} />;
+    case "video-frames":
+      return <Film {...props} />;
+    case "video-extract-audio":
+      return <FileAudio {...props} />;
+    case "media-capture":
+      return <Video {...props} />;
+    case "zip-studio":
+      return <FileArchive {...props} />;
+    case "file-hasher":
+      return <Fingerprint {...props} />;
+    case "file-inspector":
+      return <Binary {...props} />;
+    case "file-crypto":
+      return <Shield {...props} />;
+    case "dev-json-csv":
+      return <Braces {...props} />;
+    case "dev-diff":
+      return <FileDiff {...props} />;
+    case "dev-regex":
+      return <Regex {...props} />;
+    case "dev-encode":
+      return <Code2 {...props} />;
+    case "dev-secrets":
+      return <KeyRound {...props} />;
+    case "dev-time-cron":
+      return <Clock {...props} />;
+    case "text-studio":
+      return <Type {...props} />;
+    case "markdown-studio":
+      return <FileEdit {...props} />;
+    case "color-studio":
+      return <Palette {...props} />;
+    case "qr-studio":
+      return <QrCode {...props} />;
+    case "unit-calc":
+      return <Calculator {...props} />;
+    case "invoice-studio":
+      return <Receipt {...props} />;
   }
 }
 
