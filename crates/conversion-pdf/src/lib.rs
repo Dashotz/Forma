@@ -1,3 +1,4 @@
+mod advanced;
 mod common;
 mod compress;
 mod images_to_pdf;
@@ -11,6 +12,7 @@ mod page_numbers;
 mod render;
 mod rotate;
 mod security;
+mod sign_redact;
 mod split;
 mod watermark;
 #[cfg(windows)]
@@ -42,11 +44,14 @@ pub trait PdfRenderer {
     ) -> ConversionResult<Vec<(u32, PathBuf)>>;
 }
 
+pub use advanced::{
+    bates_number_pdf, inspect_pdf_advanced, pdf_to_text, strip_pdf_metadata, PdfAdvancedReport,
+};
 pub use compress::compress_pdf;
 pub use images_to_pdf::images_to_pdf;
 pub use markdown_to_pdf::markdown_to_pdf;
 pub use merge::merge_pdfs;
-pub use ocr::ocr_pdf;
+pub use ocr::{create_ocr_cleaned_pdf, ocr_pdf};
 pub use organize::organize_pdf;
 pub use page_numbers::add_page_numbers;
 pub use render::{
@@ -54,5 +59,6 @@ pub use render::{
 };
 pub use rotate::rotate_pdf;
 pub use security::{protect_pdf, unlock_pdf};
+pub use sign_redact::{nup_pdf, save_flattened_pdf_pages};
 pub use split::split_pdf;
 pub use watermark::watermark_pdf;

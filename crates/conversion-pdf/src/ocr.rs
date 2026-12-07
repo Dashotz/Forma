@@ -1,5 +1,5 @@
 use crate::common::{
-    append_overlay_to_page, pdf_escape_text, resolve_page_box, validate_pdf_input,
+    append_overlay_to_page, pdf_escape_text, resolve_page_geometry, validate_pdf_input,
     validate_pdf_output,
 };
 use conversion_core::{
@@ -126,20 +126,20 @@ pub fn ocr_pdf(
                     let Some(&page_id) = pages_map.get(&ocr_page.page_1based) else {
                         continue;
                     };
-                    let (x0, y0, page_w, page_h) = resolve_page_box(&doc, page_id);
-                    let sx = page_w / ocr_page.render_w.max(1.0);
-                    let sy = page_h / ocr_page.render_h.max(1.0);
+                    let geom = resolve_page_geometry(&doc, page_id);
+                    let sx = geom.vis_w / ocr_page.render_w.max(1.0);
+                    let sy = geom.vis_h / ocr_page.render_h.max(1.0);
 
                     // PDF Text Rendering Mode 3 (`3 Tr`) = invisible selectable/searchable text layer
-                    let mut stream = String::from("q\nBT\n3 Tr\n");
+                    let mut stream = format!("q\n{}BT\n3 Tr\n", geom.visual_ctm_cmd());
                     for w in &ocr_page.words {
                         let escaped = pdf_escape_text(&w.text);
                         if escaped.trim().is_empty() {
                             continue;
                         }
                         let font_pt = (w.h_px * sy * 0.85).clamp(6.0, 72.0);
-                        let tx = x0 + w.x_px * sx;
-                        let ty = y0 + page_h - (w.y_px + w.h_px) * sy;
+                        let tx = w.x_px * sx;
+                        let ty = geom.vis_h - (w.y_px + w.h_px) * sy;
                         stream.push_str(&format!(
                             "/F_FormaOCR {font_pt:.2} Tf\n1 0 0 1 {tx:.2} {ty:.2} Tm\n({escaped} ) Tj\n"
                         ));
@@ -183,4 +183,134 @@ pub fn ocr_pdf(
             }
         }
     }
+}
+
+/// Renders a scanned/image-only PDF at 300 DPI, suppresses colored background watermarks/seals,
+/// sharpens dark ink into clean anti-aliased grayscale, and writes a crisp temporary PDF at true
+/// physical page dimensions (300 DPI -> 72 pt/in, capped under Word's 22-inch / 1584 pt limit).
+pub fn create_ocr_cleaned_pdf(
+    src_pdf: &Path,
+    dest_pdf: &Path,
+    cancel: &CancellationToken,
+    report: &ProgressReporter,
+) -> ConversionResult<()> {
+    use image::codecs::jpeg::JpegEncoder;
+    use lopdf::content::{Content, Operation};
+    use lopdf::{Document, Object, Stream};
+
+    let ws = TempWorkspace::new()?;
+    let render_opts = JobOptions {
+        target_format: Some(conversion_core::ImageTargetFormat::Png),
+        dpi: Some(300),
+        ..Default::default()
+    };
+    let (rendered, _) = crate::render::pdf_to_images(
+        &[src_pdf.to_path_buf()],
+        Some(ws.path()),
+        &render_opts,
+        cancel,
+        report,
+    )?;
+    if rendered.is_empty() {
+        return Err(ConversionError::EngineError(
+            "PDF renderer produced 0 pages for OCR cleanup.".to_string(),
+        ));
+    }
+
+    let mut out_doc = Document::with_version("1.5");
+    let pages_id = out_doc.new_object_id();
+    let mut page_ids = Vec::with_capacity(rendered.len());
+    const WORD_MAX_PT: f32 = 1500.0; // Safely under Microsoft Word's 22 in (1584 pt) page limit
+
+    for art in &rendered {
+        if cancel.is_cancelled() {
+            return Err(ConversionError::Cancelled);
+        }
+        let img = conversion_images::load_image_oriented(Path::new(&art.path))?;
+        let enhanced = conversion_images::enhance_scanned_document_for_ocr(&img);
+        let rgb = enhanced.to_rgb8();
+        let (px_w, px_h) = rgb.dimensions();
+
+        let mut jpeg_bytes = Vec::new();
+        {
+            let mut enc = JpegEncoder::new_with_quality(&mut jpeg_bytes, 95);
+            enc.encode_image(&rgb).map_err(|e| {
+                ConversionError::EngineError(format!("Failed encoding cleaned OCR page: {e}"))
+            })?;
+        }
+
+        // Convert 300 DPI pixels back to true physical PDF points (72 / 300 = 0.24 pt/px)
+        let mut page_w = (px_w as f32) * (72.0 / 300.0);
+        let mut page_h = (px_h as f32) * (72.0 / 300.0);
+        let max_side = page_w.max(page_h);
+        if max_side > WORD_MAX_PT {
+            let s = WORD_MAX_PT / max_side;
+            page_w *= s;
+            page_h *= s;
+        }
+
+        let image_id = out_doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject",
+                "Subtype" => "Image",
+                "Width" => px_w as i64,
+                "Height" => px_h as i64,
+                "ColorSpace" => "DeviceRGB",
+                "BitsPerComponent" => 8,
+                "Filter" => "DCTDecode",
+            },
+            jpeg_bytes,
+        ));
+        let content = Content {
+            operations: vec![
+                Operation::new("q", vec![]),
+                Operation::new(
+                    "cm",
+                    vec![
+                        page_w.into(),
+                        0.into(),
+                        0.into(),
+                        page_h.into(),
+                        0.into(),
+                        0.into(),
+                    ],
+                ),
+                Operation::new("Do", vec![Object::Name(b"Im0".to_vec())]),
+                Operation::new("Q", vec![]),
+            ],
+        };
+        let content_id = out_doc.add_object(Stream::new(
+            dictionary! {},
+            content.encode().unwrap_or_default(),
+        ));
+        let resources_id = out_doc.add_object(dictionary! {
+            "XObject" => dictionary! { "Im0" => image_id },
+        });
+        let page_id = out_doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), page_w.into(), page_h.into()],
+            "Resources" => resources_id,
+            "Contents" => content_id,
+        });
+        page_ids.push(page_id);
+    }
+
+    out_doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Kids" => page_ids.iter().map(|&id| Object::Reference(id)).collect::<Vec<_>>(),
+            "Count" => page_ids.len() as i64,
+        }),
+    );
+    let catalog_id = out_doc.add_object(dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_id,
+    });
+    out_doc.trailer.set("Root", catalog_id);
+    out_doc.save(dest_pdf).map_err(|e| {
+        ConversionError::EngineError(format!("Failed writing cleaned OCR PDF: {e}"))
+    })?;
+    Ok(())
 }

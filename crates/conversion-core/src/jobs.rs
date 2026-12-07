@@ -186,6 +186,8 @@ pub struct MediaOptions {
     pub channel_mode: Option<String>,
     pub join_gap_secs: Option<f32>,
     pub join_crossfade_secs: Option<f32>,
+    /// "wav" | "mp3" | "flac" | "ogg" | "m4a"
+    pub audio_output_format: Option<String>,
     // Video Studio & Frame Extractor options
     pub video_format: Option<String>,
     pub video_crf: Option<u8>,
@@ -193,6 +195,8 @@ pub struct MediaOptions {
     pub video_max_width: Option<u32>,
     pub video_rotate: Option<String>,
     pub video_mute: Option<bool>,
+    /// Optional target output file size in MB (computes video bitrate automatically via FFmpeg)
+    pub video_target_mb: Option<f32>,
     pub frame_mode: Option<String>,
     pub frame_timestamp_secs: Option<f32>,
     pub frame_interval_secs: Option<f32>,
@@ -206,6 +210,8 @@ pub struct JobOptions {
     pub target_format: Option<ImageTargetFormat>,
     pub quality: Option<u8>,
     pub background_hex: Option<String>,
+    /// Optional target max output file size in KB for Image Convert compression
+    pub target_size_kb: Option<u32>,
 
     // Images-to-PDF
     pub page_size: Option<PdfPageSize>,
@@ -225,6 +231,7 @@ pub struct JobOptions {
 
     // PDF Watermark
     pub watermark_text: Option<String>,
+    pub watermark_image_path: Option<String>,
     pub watermark_position: Option<WatermarkPosition>,
     pub watermark_opacity: Option<f32>,
     pub watermark_font_size: Option<f32>,
@@ -257,6 +264,13 @@ pub struct JobOptions {
 
     // Image Studio (Crop, Rotate/Flip, Filters, EXIF Strip)
     pub image_edit: Option<ImageEditOptions>,
+
+    // PDF to Word mode: "editable" (Word Reflow) | "exact" (Visual Image-Locked DOCX)
+    pub pdf_to_word_mode: Option<String>,
+    // PDF to Excel mode: "auto" (Office + Grid fallback) | "grid" (Instant Pure-Rust Grid)
+    pub pdf_to_excel_mode: Option<String>,
+    // PDF to PowerPoint: merge 2+ selected PDFs into a single .pptx deck
+    pub pptx_merge_all: Option<bool>,
 
     // Optional custom output filename stem (for merge / images-to-pdf)
     pub output_name: Option<String>,
@@ -294,6 +308,7 @@ impl Default for JobOptions {
             target_format: Some(ImageTargetFormat::Png),
             quality: Some(90),
             background_hex: Some("#FFFFFF".to_string()),
+            target_size_kb: None,
             page_size: Some(PdfPageSize::A4),
             orientation: Some(PageOrientation::Auto),
             margin_mm: Some(10.0),
@@ -303,6 +318,7 @@ impl Default for JobOptions {
             rotation_degrees: Some(90),
             compression_level: Some(CompressionLevel::Medium),
             watermark_text: Some("CONFIDENTIAL".to_string()),
+            watermark_image_path: None,
             watermark_position: Some(WatermarkPosition::Center),
             watermark_opacity: Some(0.25),
             watermark_font_size: Some(48.0),
@@ -319,6 +335,9 @@ impl Default for JobOptions {
             media: None,
             file_tools: None,
             image_edit: None,
+            pdf_to_word_mode: None,
+            pdf_to_excel_mode: None,
+            pptx_merge_all: None,
             output_name: None,
         }
     }

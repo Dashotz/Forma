@@ -4,8 +4,51 @@ use conversion_core::{
     ConversionResult, ImageTargetFormat, JobOptions, JobState, OutputArtifact, ProgressReporter,
     TempWorkspace,
 };
-use image::ImageReader;
+use image::codecs::gif::{GifDecoder, GifEncoder, Repeat};
+use image::{AnimationDecoder, DynamicImage, Frame, ImageReader};
+use std::fs::File;
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
+
+/// Resizes every frame of an animated GIF while preserving per-frame timing and looping.
+fn resize_animated_gif(
+    src_path: &Path,
+    dest_path: &Path,
+    new_w: u32,
+    new_h: u32,
+    cancel: &CancellationToken,
+) -> ConversionResult<bool> {
+    let file = File::open(src_path)?;
+    let decoder = GifDecoder::new(BufReader::new(file))
+        .map_err(|e| ConversionError::EngineError(format!("Failed decoding GIF frames: {e}")))?;
+    let frames: Vec<Frame> = decoder
+        .into_frames()
+        .collect_frames()
+        .map_err(|e| ConversionError::EngineError(format!("Corrupt GIF frame: {e}")))?;
+    if frames.len() <= 1 {
+        return Ok(false);
+    }
+
+    let out_file = File::create(dest_path)?;
+    let mut encoder = GifEncoder::new_with_speed(out_file, 10);
+    encoder
+        .set_repeat(Repeat::Infinite)
+        .map_err(|e| ConversionError::EngineError(format!("GIF repeat error: {e}")))?;
+
+    for frame in frames {
+        if cancel.is_cancelled() {
+            return Err(ConversionError::Cancelled);
+        }
+        let delay = frame.delay();
+        let resized_rgba = DynamicImage::ImageRgba8(frame.into_buffer())
+            .resize_exact(new_w, new_h, image::imageops::FilterType::Lanczos3)
+            .to_rgba8();
+        encoder
+            .encode_frame(Frame::from_parts(resized_rgba, 0, 0, delay))
+            .map_err(|e| ConversionError::EngineError(format!("GIF frame encode failed: {e}")))?;
+    }
+    Ok(true)
+}
 /// Resize one or more raster images with high-quality Lanczos3 filtering, EXIF orientation,
 /// and optional aspect-ratio preservation.
 pub fn resize_images(
@@ -94,26 +137,32 @@ pub fn resize_images(
             (None, None, _) => unreachable!(),
         };
 
-        let resized = img.resize_exact(new_w, new_h, image::imageops::FilterType::Lanczos3);
-
-        // Default to preserving source format (PNG/JPG/WebP) unless user explicitly picks target_format
+        // Default to preserving source format (including animated GIF!) unless user explicitly picks target_format
         let target = options.target_format.unwrap_or(match info.format {
             conversion_core::DetectedFormat::Jpeg => ImageTargetFormat::Jpg,
             conversion_core::DetectedFormat::Webp => ImageTargetFormat::Webp,
+            conversion_core::DetectedFormat::Gif => ImageTargetFormat::Gif,
             _ => ImageTargetFormat::Png,
         });
 
         let temp_file = workspace.file_path(&format!("resized-{idx}.{}", target.extension()));
-        let enc_warnings = encode_image_to_file(
-            &resized,
-            &temp_file,
-            target,
-            quality,
-            bg_hex,
-            &info.name,
-            info.has_alpha,
-        )?;
-        warnings.extend(enc_warnings);
+        let did_animated_gif = info.format == conversion_core::DetectedFormat::Gif
+            && target == ImageTargetFormat::Gif
+            && resize_animated_gif(path, &temp_file, new_w, new_h, cancel)?;
+
+        if !did_animated_gif {
+            let resized = img.resize_exact(new_w, new_h, image::imageops::FilterType::Lanczos3);
+            let enc_warnings = encode_image_to_file(
+                &resized,
+                &temp_file,
+                target,
+                quality,
+                bg_hex,
+                &info.name,
+                info.has_alpha,
+            )?;
+            warnings.extend(enc_warnings);
+        }
 
         let (vw, vh) = ImageReader::open(&temp_file)
             .and_then(|r| r.with_guessed_format())

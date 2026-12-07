@@ -66,7 +66,7 @@ fn convert_via_libreoffice(
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    run_command_with_timeout(&mut cmd, 90, cancel, "LibreOffice")?;
+    run_command_with_timeout(&mut cmd, 150, cancel, "LibreOffice")?;
 
     let stem = input
         .file_stem()
@@ -79,6 +79,7 @@ fn convert_via_libreoffice(
 const WORD_TO_PDF_PS: &str = r#"$ErrorActionPreference = 'Stop'
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false
+$word.ScreenUpdating = $false
 $word.DisplayAlerts = 0
 $word.AutomationSecurity = 3
 try {
@@ -97,6 +98,7 @@ try {
 const EXCEL_TO_PDF_PS: &str = r#"$ErrorActionPreference = 'Stop'
 $excel = New-Object -ComObject Excel.Application
 $excel.Visible = $false
+$excel.ScreenUpdating = $false
 $excel.DisplayAlerts = $false
 $excel.AutomationSecurity = 3
 try {
@@ -159,7 +161,7 @@ fn convert_via_ms_office(
             ("FORMA_OUTPUT_PATH", clean_out.as_ref()),
         ],
         working_dir,
-        90,
+        150,
         cancel,
     )
 }

@@ -36,7 +36,7 @@ export function UniversalDropCard({
   onClearStaged,
 }: UniversalDropCardProps) {
   return (
-    <div className="rounded-xl border border-zinc-200/90 bg-gradient-to-br from-white via-zinc-50/70 to-indigo-50/40 p-5 shadow-xs dark:border-zinc-800 dark:from-zinc-900/90 dark:via-zinc-900/70 dark:to-indigo-950/20">
+    <div className="rounded-xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/65 via-white to-violet-50/45 p-5 shadow-xs dark:border-indigo-500/25 dark:from-indigo-950/35 dark:via-zinc-900/95 dark:to-violet-950/20">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1.5">
           <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -46,7 +46,7 @@ export function UniversalDropCard({
             {FORMAT_CHIPS.map((chip) => (
               <span
                 key={chip}
-                className="rounded border border-zinc-200/90 bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-zinc-400"
+                className="rounded border border-indigo-200/60 bg-white/90 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950/80 dark:text-zinc-400"
               >
                 {chip}
               </span>
@@ -57,7 +57,7 @@ export function UniversalDropCard({
         <button
           type="button"
           onClick={onPickAnyFile}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-xs font-medium text-white shadow-xs transition-colors duration-150 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
         >
           <FolderUp className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Choose any file</span>

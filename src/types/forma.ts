@@ -48,7 +48,19 @@ export type ToolId =
   | "color-studio"
   | "qr-studio"
   | "unit-calc"
-  | "invoice-studio";
+  | "invoice-studio"
+  | "image-mockup"
+  | "image-creative"
+  | "image-favicon"
+  | "dev-format-curl"
+  | "dev-net-sys"
+  | "dev-crypto-keys"
+  | "barcode-studio"
+  | "time-tools"
+  | "pdf-power"
+  | "pdf-sign-redact"
+  | "image-id-photo"
+  | "subtitle-studio";
 
 export type ToolCategory =
   | "pdf"
@@ -179,12 +191,14 @@ export interface MediaOptions {
   channelMode?: "keep" | "mono" | "stereo" | "swap" | "left" | "right";
   joinGapSecs?: number;
   joinCrossfadeSecs?: number;
+  audioOutputFormat?: "wav" | "mp3" | "flac" | "ogg" | "m4a";
   videoFormat?: "mp4" | "webm" | "gif";
   videoCrf?: number;
   videoCropAspect?: string;
   videoMaxWidth?: number;
   videoRotate?: string;
   videoMute?: boolean;
+  videoTargetMb?: number;
   frameMode?: "single" | "interval" | "sheet";
   frameTimestampSecs?: number;
   frameIntervalSecs?: number;
@@ -274,10 +288,22 @@ export interface ImageEditOptions {
   blurSigma?: number;
 }
 
+export interface PdfAdvancedReport {
+  fileName: string;
+  sizeBytes: number;
+  version: string;
+  pageCount: number;
+  objectCount: number;
+  firstPagePts?: [number, number] | null;
+  fonts: string[];
+  metadata: Array<[string, string]>;
+}
+
 export interface JobOptions {
   targetFormat?: ImageTargetFormat;
   quality?: number;
   backgroundHex?: string;
+  targetSizeKb?: number;
   pageSize?: PdfPageSize;
   orientation?: PageOrientation;
   marginMm?: number;
@@ -287,6 +313,7 @@ export interface JobOptions {
   rotationDegrees?: number;
   compressionLevel?: CompressionLevel;
   watermarkText?: string;
+  watermarkImagePath?: string;
   watermarkPosition?: WatermarkPosition;
   watermarkOpacity?: number;
   watermarkFontSize?: number;
@@ -303,6 +330,9 @@ export interface JobOptions {
   media?: MediaOptions;
   fileTools?: FileToolOptions;
   imageEdit?: ImageEditOptions;
+  pdfToWordMode?: "editable" | "exact";
+  pdfToExcelMode?: "auto" | "grid";
+  pptxMergeAll?: boolean;
   outputName?: string;
 }
 

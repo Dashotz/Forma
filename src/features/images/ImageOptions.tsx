@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { InteractiveImageResizer } from "../../components/InteractiveImageResizer";
 import type {
   FileInfo,
@@ -8,6 +9,7 @@ import type {
 
 interface ImageOptionsProps {
   tool: ToolId;
+  files?: FileInfo[];
   options: JobOptions;
   hasAlphaInput: boolean;
   primaryFile?: FileInfo | null;
@@ -15,14 +17,48 @@ interface ImageOptionsProps {
   update: (patch: Partial<JobOptions>) => void;
 }
 
+function mapDetectedToTarget(fmt: FileInfo["format"]): ImageTargetFormat | null {
+  if (fmt === "jpeg") return "jpg";
+  if (
+    fmt === "png" ||
+    fmt === "webp" ||
+    fmt === "bmp" ||
+    fmt === "tiff" ||
+    fmt === "gif" ||
+    fmt === "ico" ||
+    fmt === "qoi"
+  ) {
+    return fmt;
+  }
+  return null;
+}
+
 export function ImageOptions({
   tool,
+  files = [],
   options,
   hasAlphaInput,
   primaryFile,
   pillClass,
   update,
 }: ImageOptionsProps) {
+  // If all selected files share one format (e.g. all .gif), grey out that same target format
+  const sameSourceTarget: ImageTargetFormat | null = (() => {
+    if (files.length === 0) return null;
+    const mapped = files.map((f) => mapDetectedToTarget(f.format));
+    if (mapped[0] && mapped.every((m) => m === mapped[0])) return mapped[0];
+    return null;
+  })();
+
+  useEffect(() => {
+    if (tool !== "image-convert" || !sameSourceTarget) return;
+    const cur = options.targetFormat ?? "png";
+    if (cur === sameSourceTarget) {
+      update({ targetFormat: sameSourceTarget === "png" ? "jpg" : "png" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool, sameSourceTarget]);
+
   if (tool === "image-convert") {
     return (
       <div className="space-y-3">
@@ -42,16 +78,25 @@ export function ImageOptions({
                 "ico",
                 "qoi",
               ] as ImageTargetFormat[]
-            ).map((fmt) => (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => update({ targetFormat: fmt })}
-                className={pillClass((options.targetFormat ?? "png") === fmt)}
-              >
-                {fmt.toUpperCase()}
-              </button>
-            ))}
+            ).map((fmt) => {
+              const isSameAsInput = sameSourceTarget === fmt;
+              return (
+                <button
+                  key={fmt}
+                  type="button"
+                  disabled={isSameAsInput}
+                  title={isSameAsInput ? `Input is already ${fmt.toUpperCase()}` : undefined}
+                  onClick={() => update({ targetFormat: fmt })}
+                  className={
+                    isSameAsInput
+                      ? "px-2.5 py-1.5 text-xs font-medium rounded-md border border-zinc-200 bg-zinc-100 text-zinc-400 cursor-not-allowed line-through opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-600"
+                      : pillClass((options.targetFormat ?? "png") === fmt)
+                  }
+                >
+                  {fmt.toUpperCase()}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -59,24 +104,65 @@ export function ImageOptions({
           (options.targetFormat ?? "png") === "bmp") && (
           <div className="space-y-3 pt-1">
             {(options.targetFormat ?? "png") === "jpg" && (
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    JPEG quality
-                  </label>
-                  <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                    {options.quality ?? 90}%
-                  </span>
+              <>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      JPEG quality
+                    </label>
+                    <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {options.targetSizeKb ? "Auto (Target Size)" : `${options.quality ?? 90}%`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={50}
+                    max={100}
+                    disabled={Boolean(options.targetSizeKb)}
+                    value={options.quality ?? 90}
+                    onChange={(e) => update({ quality: Number(e.target.value) })}
+                    className="w-full accent-indigo-600 disabled:opacity-40"
+                  />
                 </div>
-                <input
-                  type="range"
-                  min={50}
-                  max={100}
-                  value={options.quality ?? 90}
-                  onChange={(e) => update({ quality: Number(e.target.value) })}
-                  className="w-full accent-indigo-600"
-                />
-              </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    Target Max File Size (optional — for strict portal upload limits)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { kb: undefined, label: "Off" },
+                      { kb: 200, label: "< 200 KB" },
+                      { kb: 500, label: "< 500 KB" },
+                      { kb: 1024, label: "< 1 MB" },
+                      { kb: 2048, label: "< 2 MB" },
+                    ].map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => update({ targetSizeKb: p.kb })}
+                        className={pillClass(options.targetSizeKb === p.kb)}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={20}
+                      max={20000}
+                      placeholder="Custom KB"
+                      value={options.targetSizeKb ?? ""}
+                      onChange={(e) =>
+                        update({
+                          targetSizeKb: e.target.value
+                            ? Math.max(20, Number(e.target.value))
+                            : undefined,
+                        })
+                      }
+                      className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                    />
+                  </div>
+                </div>
+              </>
             )}
 
             {hasAlphaInput && (

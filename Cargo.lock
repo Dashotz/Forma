@@ -674,6 +674,7 @@ dependencies = [
  "conversion-images",
  "image",
  "lopdf",
+ "serde",
  "uuid",
  "windows 0.61.3",
 ]
@@ -1319,6 +1320,7 @@ dependencies = [
  "conversion-media",
  "conversion-office",
  "conversion-pdf",
+ "image",
  "serde",
  "serde_json",
  "tauri",

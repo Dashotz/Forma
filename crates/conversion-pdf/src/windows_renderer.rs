@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use windows::core::HSTRING;
 use windows::Data::Pdf::{PdfDocument, PdfPageRenderOptions};
 use windows::Storage::StorageFile;
-use windows::Storage::Streams::{DataReader, InMemoryRandomAccessStream};
+use windows::Storage::Streams::{DataReader, DataWriter, InMemoryRandomAccessStream};
 use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
 pub struct WindowsPdfRenderer;
@@ -255,7 +255,7 @@ pub fn recognize_pdf_pages_windows(
         .get()
         .map_err(|e| ConversionError::EngineError(e.to_string()))?;
 
-    let scale = 200.0f64 / 96.0; // 200 DPI for crisp OCR accuracy
+    let target_scale = 300.0f64 / 96.0; // 300 DPI for crisp OCR accuracy on small transcript/form text
     let total = pages_1based.len();
     let mut results = Vec::with_capacity(total);
 
@@ -279,6 +279,8 @@ pub fn recognize_pdf_pages_windows(
         let size = page
             .Size()
             .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+        let max_edge = size.Width.max(size.Height).max(1.0) as f64;
+        let scale = target_scale.min(3500.0 / max_edge);
         let dest_w = ((size.Width as f64) * scale).round().max(1.0) as u32;
         let dest_h = ((size.Height as f64) * scale).round().max(1.0) as u32;
 
@@ -294,7 +296,60 @@ pub fn recognize_pdf_pages_windows(
             .get()
             .map_err(|e| ConversionError::EngineError(e.to_string()))?;
 
-        let decoder = BitmapDecoder::CreateAsync(&stream)
+        // Preprocess rendered page to suppress colored watermarks/seals and sharpen dark ink
+        let ocr_stream = {
+            let byte_len = stream
+                .Size()
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?
+                as u32;
+            let input_stream = stream
+                .GetInputStreamAt(0)
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+            let reader = DataReader::CreateDataReader(&input_stream)
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+            reader
+                .LoadAsync(byte_len)
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?
+                .get()
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+            let mut raw_png = vec![0u8; byte_len as usize];
+            reader
+                .ReadBytes(&mut raw_png)
+                .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+
+            if let Ok(decoded) = image::load_from_memory(&raw_png) {
+                let enhanced = conversion_images::enhance_scanned_document_for_ocr(&decoded);
+                let mut clean_png = std::io::Cursor::new(Vec::new());
+                if enhanced
+                    .write_to(&mut clean_png, image::ImageFormat::Png)
+                    .is_ok()
+                {
+                    let mem = InMemoryRandomAccessStream::new()
+                        .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+                    let writer = DataWriter::CreateDataWriter(&mem)
+                        .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+                    writer
+                        .WriteBytes(&clean_png.into_inner())
+                        .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+                    writer
+                        .StoreAsync()
+                        .map_err(|e| ConversionError::EngineError(e.to_string()))?
+                        .get()
+                        .map_err(|e| ConversionError::EngineError(e.to_string()))?;
+                    let _ = writer.DetachStream();
+                    let _ = mem.Seek(0);
+                    mem
+                } else {
+                    let _ = stream.Seek(0);
+                    stream
+                }
+            } else {
+                let _ = stream.Seek(0);
+                stream
+            }
+        };
+
+        let decoder = BitmapDecoder::CreateAsync(&ocr_stream)
             .map_err(|e| ConversionError::EngineError(e.to_string()))?
             .get()
             .map_err(|e| ConversionError::EngineError(e.to_string()))?;

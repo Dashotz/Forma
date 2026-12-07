@@ -325,7 +325,7 @@ export function App() {
   }, [activeSection, platformTools]);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex h-screen w-screen overflow-hidden bg-zinc-100/70 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <AppSidebar
         activeSection={activeSection}
         activeTool={activeToolId}

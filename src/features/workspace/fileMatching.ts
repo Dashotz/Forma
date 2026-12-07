@@ -48,7 +48,7 @@ export function inferToolForDroppedPaths(paths: string[]): ToolId {
   if (/\.(docx?|xlsx?|pptx?)$/.test(first)) return "office-to-pdf";
   if (/\.(csv|tsv)$/.test(first)) return "csv-to-excel";
   if (/\.(md|markdown|txt)$/.test(first)) return "markdown-to-pdf";
-  if (/\.(wav|mp3|flac|ogg|m4a|aiff)$/.test(first)) return "audio-inspect";
+  if (/\.(wav|mp3|flac|ogg|m4a|aiff)$/.test(first)) return "audio-edit";
   if (/\.(mp4|webm|mov|mkv|avi|flv|m4v)$/.test(first)) return "video-edit";
   if (first.endsWith(".gif") && paths.length === 1) return "gif-extract";
   if (first.endsWith(".zip")) return "zip-studio";
@@ -84,7 +84,7 @@ export function suggestToolsForFiles(
   } else if (first.format === "markdown") {
     candidates.push("markdown-to-pdf");
   } else if (first.format === "audio") {
-    candidates.push("audio-inspect", "audio-edit", "audio-to-wav", "audio-join");
+    candidates.push("audio-edit", "audio-to-wav", "audio-join");
   } else if (first.format === "video") {
     candidates.push("video-edit", "video-frames", "video-extract-audio");
   } else if (first.format === "archive") {

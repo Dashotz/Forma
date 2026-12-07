@@ -1,17 +1,11 @@
-import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { inspectAudio } from "../../services/tauri";
-import {
-  formatBytes,
-  type AudioSummary,
-  type FileInfo,
-  type ImageTargetFormat,
-  type JobOptions,
-  type ToolId,
+import type {
+  FileInfo,
+  ImageTargetFormat,
+  JobOptions,
+  ToolId,
 } from "../../types/forma";
 import { AudioEditPanel } from "./AudioEditPanel";
 import { AudioGeneratorPanel } from "./AudioGeneratorPanel";
-import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { MediaCapturePanel } from "./MediaCapturePanel";
 import { VideoToolsPanel } from "./VideoToolsPanel";
 
@@ -32,40 +26,6 @@ export function MediaOptions({
   pillClass,
   update,
 }: MediaOptionsProps) {
-  const [audioInfo, setAudioInfo] = useState<AudioSummary | null>(null);
-  const [audioLoading, setAudioLoading] = useState(false);
-  const [audioError, setAudioError] = useState<string | null>(null);
-
-  const audioPath =
-    tool === "audio-inspect" && primaryFile ? primaryFile.path : "";
-
-  useEffect(() => {
-    if (!audioPath) {
-      setAudioInfo(null);
-      setAudioError(null);
-      return;
-    }
-    let cancelled = false;
-    setAudioLoading(true);
-    setAudioError(null);
-    void inspectAudio(audioPath, 120)
-      .then((res) => {
-        if (!cancelled) {
-          setAudioInfo(res);
-          setAudioLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setAudioError(String(err));
-          setAudioLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [audioPath]);
-
   if (tool === "gif-extract") {
     return (
       <div className="space-y-3">
@@ -180,68 +140,6 @@ export function MediaOptions({
     );
   }
 
-  if (tool === "audio-inspect") {
-    if (!primaryFile) {
-      return (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Select a WAV, MP3, FLAC, OGG, M4A, or AIFF file above to inspect its codec, duration, sample rate, channels, and waveform.
-        </p>
-      );
-    }
-    if (audioLoading) {
-      return (
-        <div className="flex items-center gap-2 py-4 text-xs text-zinc-500">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
-          <span>Analyzing audio stream &amp; building waveform...</span>
-        </div>
-      );
-    }
-    if (audioError) {
-      return <p className="text-xs text-red-600 dark:text-red-400">{audioError}</p>;
-    }
-    if (!audioInfo) return null;
-
-    return (
-      <div className="space-y-3.5">
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-            <dt className="text-[11px] text-zinc-500">Sample Rate</dt>
-            <dd className="mt-0.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
-              {(audioInfo.sampleRate / 1000).toFixed(1)} kHz
-            </dd>
-          </div>
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-            <dt className="text-[11px] text-zinc-500">Channels</dt>
-            <dd className="mt-0.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
-              {audioInfo.channels === 1
-                ? "Mono (1)"
-                : audioInfo.channels === 2
-                  ? "Stereo (2)"
-                  : `${audioInfo.channels} ch`}
-            </dd>
-          </div>
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-            <dt className="text-[11px] text-zinc-500">Size</dt>
-            <dd className="mt-0.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
-              {formatBytes(audioInfo.sizeBytes)}
-            </dd>
-          </div>
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-            <dt className="text-[11px] text-zinc-500">Bit Depth</dt>
-            <dd className="mt-0.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
-              {audioInfo.bitsPerSample ? `${audioInfo.bitsPerSample}-bit` : "Compressed"}
-            </dd>
-          </div>
-        </dl>
-
-        <AudioWaveformCanvas
-          peaks={audioInfo.waveformPeaks}
-          durationSecs={audioInfo.durationSecs}
-        />
-      </div>
-    );
-  }
-
   if (tool === "audio-generate") {
     return (
       <AudioGeneratorPanel
@@ -257,6 +155,7 @@ export function MediaOptions({
       <AudioEditPanel
         tool={tool}
         options={options}
+        primaryFile={primaryFile}
         pillClass={pillClass}
         update={update}
       />
@@ -285,4 +184,3 @@ export function MediaOptions({
 
   return null;
 }
-

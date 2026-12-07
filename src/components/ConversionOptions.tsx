@@ -14,6 +14,7 @@ import type { FileInfo, JobOptions, ToolId } from "../types/forma";
 
 interface ConversionOptionsProps {
   tool: ToolId;
+  files?: FileInfo[];
   options: JobOptions;
   outputDir: string | null;
   hasAlphaInput: boolean;
@@ -25,6 +26,7 @@ interface ConversionOptionsProps {
 
 export function ConversionOptions({
   tool,
+  files = [],
   options,
   outputDir,
   hasAlphaInput,
@@ -51,6 +53,7 @@ export function ConversionOptions({
 
       <ImageOptions
         tool={tool}
+        files={files}
         options={options}
         hasAlphaInput={hasAlphaInput}
         primaryFile={primaryFile}
@@ -84,7 +87,13 @@ export function ConversionOptions({
         update={update}
       />
       <PdfSecurityOptions tool={tool} options={options} update={update} />
-      <OfficeOptions tool={tool} />
+      <OfficeOptions
+        tool={tool}
+        fileCount={files.length}
+        options={options}
+        pillClass={pillClass}
+        update={update}
+      />
       <MediaOptions
         tool={tool}
         options={options}

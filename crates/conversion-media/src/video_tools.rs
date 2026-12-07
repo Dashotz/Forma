@@ -106,30 +106,61 @@ pub fn video_edit(
         if can_stream_copy {
             args.extend(["-c:v".into(), "copy".into(), "-an".into()]);
         } else {
+            if ext == "mp4" {
+                // libx264 with yuv420p requires even width & height (aspect crops or odd widths can produce odd px)
+                vfilters.push("scale=trunc(iw/2)*2:trunc(ih/2)*2".into());
+            }
             if !vfilters.is_empty() {
                 args.push("-vf".into());
                 args.push(vfilters.join(","));
             }
+            let target_bitrate_k: Option<u32> = media
+                .video_target_mb
+                .filter(|mb| (1.0..=2000.0).contains(mb))
+                .map(|mb| {
+                    let dur = crate::video_inspect::inspect_video_file(src)
+                        .ok()
+                        .map(|v| v.duration_secs)
+                        .unwrap_or(0.0);
+                    let eff_dur = match (media.trim_start_secs, media.trim_end_secs) {
+                        (Some(s), Some(e)) if e > s => (e - s) as f64,
+                        (Some(s), None) if dur > s as f64 => dur - s as f64,
+                        (None, Some(e)) if e > 0.0 => e as f64,
+                        _ => dur,
+                    }
+                    .max(1.0);
+                    let total_kbps = (mb as f64 * 8192.0 * 0.90) / eff_dur;
+                    let audio_kbps = if mute { 0.0 } else { 128.0 };
+                    (total_kbps - audio_kbps).clamp(150.0, 20000.0).round() as u32
+                });
+
             if ext == "webm" {
-                args.extend([
-                    "-c:v".into(),
-                    "libvpx-vp9".into(),
-                    "-crf".into(),
-                    crf.to_string(),
-                    "-b:v".into(),
-                    "0".into(),
-                ]);
+                args.extend(["-c:v".into(), "libvpx-vp9".into()]);
+                if let Some(kbps) = target_bitrate_k {
+                    args.extend(["-b:v".into(), format!("{kbps}k")]);
+                } else {
+                    args.extend(["-crf".into(), crf.to_string(), "-b:v".into(), "0".into()]);
+                }
             } else {
                 args.extend([
                     "-c:v".into(),
                     "libx264".into(),
-                    "-crf".into(),
-                    crf.to_string(),
                     "-preset".into(),
                     "medium".into(),
-                    "-pix_fmt".into(),
-                    "yuv420p".into(),
                 ]);
+                if let Some(kbps) = target_bitrate_k {
+                    args.extend([
+                        "-b:v".into(),
+                        format!("{kbps}k"),
+                        "-maxrate".into(),
+                        format!("{}k", (kbps as f64 * 1.25).round() as u32),
+                        "-bufsize".into(),
+                        format!("{}k", kbps * 2),
+                    ]);
+                } else {
+                    args.extend(["-crf".into(), crf.to_string()]);
+                }
+                args.extend(["-pix_fmt".into(), "yuv420p".into()]);
             }
             if mute {
                 args.push("-an".into());

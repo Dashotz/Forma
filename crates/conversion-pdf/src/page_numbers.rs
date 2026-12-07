@@ -1,5 +1,5 @@
 use crate::common::{
-    append_overlay_to_page, pdf_escape_text, resolve_page_box, validate_pdf_input,
+    append_overlay_to_page, pdf_escape_text, resolve_page_geometry, validate_pdf_input,
     validate_pdf_output,
 };
 use conversion_core::{
@@ -88,23 +88,19 @@ pub fn add_page_numbers(
             };
             let escaped = pdf_escape_text(&label);
             let est_width = (label.len() as f32) * font_size * 0.52;
-            let (x0, y0, w, h) = resolve_page_box(&doc, page_id);
+            let geom = resolve_page_geometry(&doc, page_id);
+            let (w, h) = (geom.vis_w, geom.vis_h);
+            let ctm = geom.visual_ctm_cmd();
 
             let (tx, ty) = match position {
-                PageNumberPosition::BottomCenter => {
-                    ((x0 + (w - est_width) * 0.5).max(x0 + 20.0), y0 + 22.0)
-                }
-                PageNumberPosition::BottomRight => {
-                    ((x0 + w - est_width - 28.0).max(x0 + 20.0), y0 + 22.0)
-                }
-                PageNumberPosition::BottomLeft => (x0 + 28.0, y0 + 22.0),
-                PageNumberPosition::TopRight => {
-                    ((x0 + w - est_width - 28.0).max(x0 + 20.0), y0 + h - 30.0)
-                }
+                PageNumberPosition::BottomCenter => (((w - est_width) * 0.5).max(20.0), 22.0),
+                PageNumberPosition::BottomRight => ((w - est_width - 28.0).max(20.0), 22.0),
+                PageNumberPosition::BottomLeft => (28.0, 22.0),
+                PageNumberPosition::TopRight => ((w - est_width - 28.0).max(20.0), h - 30.0),
             };
 
             let overlay = format!(
-                "q\n0.25 0.25 0.25 rg\nBT\n/F_FormaPN {font_size:.2} Tf\n1 0 0 1 {tx:.2} {ty:.2} Tm\n({escaped}) Tj\nET\nQ\n"
+                "q\n{ctm}0.25 0.25 0.25 rg\nBT\n/F_FormaPN {font_size:.2} Tf\n1 0 0 1 {tx:.2} {ty:.2} Tm\n({escaped}) Tj\nET\nQ\n"
             );
 
             append_overlay_to_page(

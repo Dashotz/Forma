@@ -14,6 +14,7 @@ import type {
   JobRequest,
   LaunchContext,
   OutputArtifact,
+  PdfAdvancedReport,
   PlatformCapabilities,
   VideoSummary,
   ZipArchiveSummary,
@@ -231,6 +232,76 @@ export async function inspectFileDeep(
 ): Promise<DeepFileInspection | null> {
   if (!isTauriRuntime()) return null;
   return invoke<DeepFileInspection>("inspect_file_deep_cmd", { path });
+}
+
+export async function inspectPdfAdvanced(
+  path: string
+): Promise<PdfAdvancedReport | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<PdfAdvancedReport>("inspect_pdf_advanced_cmd", { path });
+}
+
+export async function stripPdfMetadata(
+  path: string
+): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("strip_pdf_metadata_cmd", { path });
+}
+
+export async function pdfToText(path: string): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("pdf_to_text_cmd", { path });
+}
+
+export async function batesNumberPdf(
+  path: string,
+  prefix: string,
+  startNum: number,
+  padDigits: number
+): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("bates_number_pdf_cmd", {
+    path,
+    prefix,
+    startNum,
+    padDigits,
+  });
+}
+
+export async function readAudioPreviewDataUrl(
+  path: string
+): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<string>("read_audio_preview_data_url", { path });
+}
+
+export async function saveSignedPdf(
+  path: string,
+  editedPages: Array<[number, number[]]>
+): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("save_signed_pdf_cmd", {
+    path,
+    editedPages,
+  });
+}
+
+export async function nupPdf(
+  path: string,
+  pagesPerSheet: 2 | 4
+): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("nup_pdf_cmd", {
+    path,
+    pagesPerSheet,
+  });
+}
+
+export async function stripOfficeMetadata(
+  path: string
+): Promise<OutputArtifact | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<OutputArtifact>("strip_office_metadata_cmd", { path });
 }
 
 export async function pickFolder(): Promise<string | null> {

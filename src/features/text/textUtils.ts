@@ -91,8 +91,8 @@ export function extractTokens(
     kind === "emails"
       ? /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g
       : kind === "urls"
-        ? /https?:\/\/[^\s<>()]+/g
-        : /#[A-Za-z0-9_]+/g;
+        ? /(?:https?:\/\/|www\.)[^\s<>()"']+[^\s<>()"'.,;:!?]/g
+        : /#[A-Za-z0-9_-]+/g;
   return Array.from(new Set(input.match(re) ?? []));
 }
 

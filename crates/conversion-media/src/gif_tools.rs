@@ -5,8 +5,8 @@ use conversion_core::{
 };
 use conversion_images::{encode_image_to_file, load_image_oriented};
 use image::codecs::gif::{GifDecoder, GifEncoder, Repeat};
-use image::imageops::FilterType;
-use image::{AnimationDecoder, Delay, DynamicImage, Frame};
+use image::imageops::{overlay, FilterType};
+use image::{AnimationDecoder, Delay, DynamicImage, Frame, Rgba, RgbaImage};
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -216,8 +216,15 @@ pub fn images_to_gif(
             let resized = if img.width() == canvas_w && img.height() == canvas_h {
                 img.to_rgba8()
             } else {
-                img.resize_exact(canvas_w, canvas_h, FilterType::Lanczos3)
-                    .to_rgba8()
+                // Preserve natural aspect ratio and center on canvas so mixed-aspect frames never stretch
+                let fitted = img
+                    .resize(canvas_w, canvas_h, FilterType::Lanczos3)
+                    .to_rgba8();
+                let mut canvas = RgbaImage::from_pixel(canvas_w, canvas_h, Rgba([0, 0, 0, 0]));
+                let ox = (canvas_w.saturating_sub(fitted.width())) / 2;
+                let oy = (canvas_h.saturating_sub(fitted.height())) / 2;
+                overlay(&mut canvas, &fitted, ox as i64, oy as i64);
+                canvas
             };
             let frame = Frame::from_parts(resized, 0, 0, Delay::from_numer_denom_ms(delay_ms, 1));
             encoder

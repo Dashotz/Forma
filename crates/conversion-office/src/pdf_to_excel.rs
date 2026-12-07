@@ -17,114 +17,59 @@ Set-ItemProperty -Path $optKey -Name 'DisableConvertPdfWarning' -Value 1 -Type D
 
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false
+$word.ScreenUpdating = $false
 $word.DisplayAlerts = 0
 $word.AutomationSecurity = 3
 
 $excel = New-Object -ComObject Excel.Application
 $excel.Visible = $false
+$excel.ScreenUpdating = $false
 $excel.DisplayAlerts = $false
 $excel.AutomationSecurity = 3
 
 try {
     $doc = $word.Documents.Open($env:FORMA_INPUT_PATH, $false, $true, $false)
-    $wb = $excel.Workbooks.Add()
+    $hasTables = ($doc.Tables.Count -gt 0)
+    if (-not $hasTables) {
+        $doc.Close($false)
+        return
+    }
+
+    # Export Word's reflowed tables to Filtered HTML (format 10) so Excel natively imports
+    # every colspan/rowspan merge, cell shading color, font color, border, and alignment
+    # with zero column shifting and zero clipboard usage.
+    $htmlPath = $env:FORMA_HTML_PATH
     try {
-        # Recursively collect leaf tables so nested Word tables are never dumped raw into 1 cell
-        function Collect-LeafTables($tableCollection, [System.Collections.ArrayList]$acc) {
-            for ($i = 1; $i -le $tableCollection.Count; $i++) {
-                $t = $tableCollection.Item($i)
-                if ($t.Tables.Count -gt 0) {
-                    Collect-LeafTables $t.Tables $acc
-                } else {
-                    [void]$acc.Add($t)
-                }
-            }
-        }
+        $doc.SaveAs2($htmlPath, 10)
+    } finally {
+        $doc.Close($false)
+    }
 
-        $leafTables = New-Object System.Collections.ArrayList
-        if ($doc.Tables.Count -gt 0) {
-            Collect-LeafTables $doc.Tables $leafTables
-        }
-
-        # If Word found 0 explicit bordered tables, exit cleanly without writing dest_xlsx
-        # so Forma uses its exact PDF (X, Y) coordinate grid extractor instead!
-        if ($leafTables.Count -eq 0) {
-            return
-        }
-
-        $sheetIndex = 0
-        foreach ($tbl in $leafTables) {
-            $sheetIndex++
-            if ($sheetIndex -eq 1) {
-                $ws = $wb.Worksheets.Item(1)
-            } else {
-                $ws = $wb.Worksheets.Add([System.Reflection.Missing]::Value, $wb.Worksheets.Item($wb.Worksheets.Count))
-            }
-            $ws.Name = "Table $sheetIndex"
-
-            foreach ($cell in $tbl.Range.Cells) {
-                $r = $cell.RowIndex
-                $c = $cell.ColumnIndex
-                $raw = $cell.Range.Text
-                if ($null -ne $raw) {
-                    $clean = $raw.Replace([string][char]7, "").Replace("`r`n", "`n").Replace("`r", "`n").Trim()
-                } else {
-                    $clean = ""
-                }
-                $xlCell = $ws.Cells.Item($r, $c)
-                $xlCell.Value2 = $clean
-                $xlCell.WrapText = $true
-                $xlCell.VerticalAlignment = -4108 # xlCenter
-                try {
-                    if ($cell.Range.Bold -eq -1) {
-                        $xlCell.Font.Bold = $true
-                    }
-                } catch {}
-            }
-
+    $wb = $excel.Workbooks.Open($htmlPath)
+    try { $excel.Calculation = -4135 } catch {}
+    try {
+        foreach ($ws in $wb.Worksheets) {
             $used = $ws.UsedRange
             if ($null -ne $used) {
-                $used.Borders.LineStyle = 1 # xlContinuous
-                $used.Borders.Weight = 2    # xlThin
-                $used.Columns.AutoFit() | Out-Null
+                $used.WrapText = $true
                 foreach ($col in $used.Columns) {
-                    if ($col.ColumnWidth -gt 48) { $col.ColumnWidth = 48 }
-                    elseif ($col.ColumnWidth -lt 10) { $col.ColumnWidth = 10 }
+                    try {
+                        if ($col.ColumnWidth -gt 48) { $col.ColumnWidth = 48 }
+                        elseif ($col.ColumnWidth -lt 4) { $col.ColumnWidth = 4 }
+                    } catch {}
                 }
-                $used.Rows.AutoFit() | Out-Null
+                try { $used.Rows.AutoFit() | Out-Null } catch {}
             }
+            try {
+                $ws.PageSetup.Zoom = $false
+                $ws.PageSetup.FitToPagesWide = 1
+                $ws.PageSetup.FitToPagesTall = $false
+            } catch {}
         }
-
-        # Also export non-table paragraphs so letters/headers aren't dropped
-        $nonTableLines = New-Object System.Collections.ArrayList
-        foreach ($p in $doc.Paragraphs) {
-            if (-not $p.Range.Information(12)) {
-                $txt = $p.Range.Text.Replace([string][char]7, "").Replace("`r", "").Replace("`n", "").Trim()
-                if ($txt.Length -gt 0) {
-                    [void]$nonTableLines.Add($txt)
-                }
-            }
-        }
-        if ($nonTableLines.Count -gt 0) {
-            $ws = $wb.Worksheets.Add([System.Reflection.Missing]::Value, $wb.Worksheets.Item($wb.Worksheets.Count))
-            $ws.Name = "Text"
-            $row = 1
-            foreach ($line in $nonTableLines) {
-                $ws.Cells.Item($row, 1).Value2 = $line
-                $ws.Cells.Item($row, 1).WrapText = $true
-                $row++
-            }
-            $ws.Columns.Item(1).ColumnWidth = 90
-            if ($null -ne $ws.UsedRange) {
-                $ws.UsedRange.Rows.AutoFit() | Out-Null
-            }
-        }
-
         $wb.Worksheets.Item(1).Activate()
         $wb.SaveAs($env:FORMA_OUTPUT_PATH, 51)
     } finally {
         $wb.Close($false)
-        $doc.Close($false)
     }
 } finally {
     $excel.Quit()
@@ -144,15 +89,24 @@ fn convert_pdf_to_xlsx_via_office(
     let clean_in = in_str.strip_prefix(r"\\?\").unwrap_or(&in_str);
     let clean_out = dest_xlsx.to_string_lossy();
     let work_dir = dest_xlsx.parent().unwrap_or_else(|| Path::new("."));
+    let html_path = work_dir.join(format!(
+        "{}_bridge.htm",
+        dest_xlsx
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("sheet")
+    ));
+    let clean_html = html_path.to_string_lossy();
 
     run_powershell_with_timeout(
         PDF_TO_XLSX_PS,
         &[
             ("FORMA_INPUT_PATH", clean_in),
+            ("FORMA_HTML_PATH", clean_html.as_ref()),
             ("FORMA_OUTPUT_PATH", clean_out.as_ref()),
         ],
         work_dir,
-        90,
+        150,
         cancel,
     )
 }
@@ -164,7 +118,7 @@ fn convert_pdf_to_xlsx_via_office(
 pub fn pdf_to_excel(
     input_paths: &[PathBuf],
     output_dir: Option<&Path>,
-    _options: &JobOptions,
+    options: &JobOptions,
     cancel: &CancellationToken,
     report: &ProgressReporter,
 ) -> ConversionResult<(Vec<OutputArtifact>, Vec<String>)> {
@@ -178,7 +132,8 @@ pub fn pdf_to_excel(
     let mut outputs = Vec::with_capacity(input_paths.len());
     let mut warnings = Vec::new();
     let total = input_paths.len();
-    let use_office_tables = has_microsoft_word() && has_microsoft_excel();
+    let grid_only = options.pdf_to_excel_mode.as_deref() == Some("grid");
+    let use_office_tables = !grid_only && has_microsoft_word() && has_microsoft_excel();
 
     for (idx, src_path) in input_paths.iter().enumerate() {
         if cancel.is_cancelled() {

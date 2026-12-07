@@ -1,4 +1,4 @@
-use crate::common::{validate_pdf_input, validate_pdf_output};
+use crate::common::{resolve_page_rotation, validate_pdf_input, validate_pdf_output};
 use conversion_core::{
     finalize_output, parse_page_ranges, unique_output_path, CancellationToken, ConversionError,
     ConversionResult, JobOptions, JobState, OutputArtifact, ProgressReporter, TempWorkspace,
@@ -63,12 +63,8 @@ pub fn rotate_pdf(
             if !target_pages.contains(&page_num) {
                 continue;
             }
+            let current = resolve_page_rotation(&doc, page_id);
             if let Ok(Object::Dictionary(dict)) = doc.get_object_mut(page_id) {
-                let current = dict
-                    .get(b"Rotate")
-                    .ok()
-                    .and_then(|o| o.as_i64().ok())
-                    .unwrap_or(0) as i32;
                 let next = (current + delta).rem_euclid(360);
                 dict.set("Rotate", Object::Integer(next as i64));
             }

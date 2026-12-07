@@ -76,8 +76,21 @@ pub fn compress_pdf(
                 if !is_image {
                     continue;
                 }
-                // Skip images with transparency masks so we never break alpha compositing
-                if stream.dict.has(b"SMask") || stream.dict.has(b"Mask") {
+                // Skip images with transparency masks or custom Decode arrays (e.g. inverted CMYK)
+                // so we never break alpha compositing or invert print colors.
+                if stream.dict.has(b"SMask")
+                    || stream.dict.has(b"Mask")
+                    || stream.dict.has(b"Decode")
+                {
+                    continue;
+                }
+                let is_cmyk = stream
+                    .dict
+                    .get(b"ColorSpace")
+                    .ok()
+                    .and_then(|o| o.as_name().ok())
+                    == Some(b"DeviceCMYK");
+                if is_cmyk {
                     continue;
                 }
                 let is_dct = stream

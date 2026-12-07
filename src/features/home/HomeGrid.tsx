@@ -2,6 +2,7 @@ import { ArrowRight, Star } from "lucide-react";
 import { useState } from "react";
 import { ToolIcon } from "../../components/ToolIcon";
 import type { HistoryEntry } from "../../hooks/useConversionHistory";
+import { CATEGORY_THEME } from "../../lib/categoryTheme";
 import {
   getToolById,
   type FileInfo,
@@ -100,7 +101,7 @@ export function HomeGrid({
                 >
                   <ToolIcon
                     tool={tid}
-                    className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400"
+                    className={`h-3.5 w-3.5 ${CATEGORY_THEME[t.category].iconText}`}
                   />
                   <span>{t.name}</span>
                 </button>
@@ -112,26 +113,39 @@ export function HomeGrid({
 
       {activeSection === "home" && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {HOME_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setHomeCategory(f.id)}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                homeCategory === f.id
-                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400/70 dark:bg-indigo-500/15 dark:text-indigo-300"
-                  : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+          {HOME_FILTERS.map((f) => {
+            const active = homeCategory === f.id;
+            const activeClass =
+              f.id === "all"
+                ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300"
+                : CATEGORY_THEME[f.id].activePill;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setHomeCategory(f.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                  active
+                    ? activeClass
+                    : "border-zinc-200/90 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                }`}
+              >
+                {f.id !== "all" && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${CATEGORY_THEME[f.id].dot}`}
+                  />
+                )}
+                <span>{f.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {displayedTools.map((tool) => {
           const pinned = pinnedTools.includes(tool.id);
+          const theme = CATEGORY_THEME[tool.category];
           return (
             <div
               key={tool.id}
@@ -144,10 +158,12 @@ export function HomeGrid({
                   onSelectTool(tool.id);
                 }
               }}
-              className="group flex cursor-pointer flex-col items-start rounded-lg border border-zinc-200/90 bg-white p-4 text-left transition-all duration-150 hover:border-zinc-300 hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+              className={`group flex cursor-pointer flex-col items-start rounded-lg border border-zinc-200/85 bg-white p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:border-zinc-800/90 dark:bg-zinc-900/75 dark:hover:bg-zinc-900 ${theme.hoverBorder}`}
             >
               <div className="flex w-full items-center justify-between">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors duration-150 group-hover:border-indigo-200 group-hover:bg-indigo-50 group-hover:text-indigo-600 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-300 dark:group-hover:border-indigo-500/30 dark:group-hover:bg-indigo-500/15 dark:group-hover:text-indigo-400">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-md border transition-transform duration-150 group-hover:scale-[1.03] ${theme.iconBox}`}
+                >
                   <ToolIcon tool={tool.id} className="h-4 w-4" />
                 </div>
                 <div className="flex items-center gap-1">

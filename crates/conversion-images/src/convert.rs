@@ -1,11 +1,72 @@
-use crate::io::{encode_image_to_file, load_image_oriented};
+use crate::io::{encode_image_to_file, flatten_to_rgb, load_image_oriented};
 use conversion_core::{
     detect_magic_format, finalize_output, inspect_file, unique_output_path, CancellationToken,
     ConversionError, ConversionResult, ImageTargetFormat, JobOptions, JobState, OutputArtifact,
     ProgressReporter, TempWorkspace,
 };
-use image::ImageReader;
+use image::codecs::jpeg::JpegEncoder;
+use image::{DynamicImage, ImageReader};
 use std::path::{Path, PathBuf};
+
+/// Encodes an image to JPEG targeting `<= target_bytes` using binary search on quality (92..24)
+/// and gentle downscaling if needed, preserving maximum visual sharpness.
+fn encode_jpeg_to_target_size(
+    img: &DynamicImage,
+    dest: &Path,
+    target_bytes: usize,
+    bg_hex: &str,
+) -> ConversionResult<String> {
+    let bg = crate::io::parse_hex_color(bg_hex);
+    let encode_buf = |rgb: &image::RgbImage, q: u8| -> ConversionResult<Vec<u8>> {
+        let mut buf = Vec::new();
+        let mut enc = JpegEncoder::new_with_quality(&mut buf, q);
+        enc.encode_image(rgb)
+            .map_err(|e| ConversionError::EngineError(format!("JPEG target encode failed: {e}")))?;
+        Ok(buf)
+    };
+
+    for scale in [1.0f32, 0.85, 0.72, 0.60, 0.48, 0.36] {
+        let candidate = if scale < 0.99 {
+            let nw = ((img.width() as f32) * scale).round().max(64.0) as u32;
+            let nh = ((img.height() as f32) * scale).round().max(64.0) as u32;
+            img.resize_exact(nw, nh, image::imageops::FilterType::Lanczos3)
+        } else {
+            img.clone()
+        };
+        let rgb = flatten_to_rgb(&candidate, bg);
+        let min_buf = encode_buf(&rgb, 24)?;
+        if min_buf.len() > target_bytes && scale > 0.37 {
+            continue;
+        }
+        // Binary search highest quality in 24..=92 that fits <= target_bytes
+        let mut lo = 24u8;
+        let mut hi = 92u8;
+        let mut best = min_buf;
+        let mut best_q = 24u8;
+        while lo <= hi {
+            let mid = lo + (hi - lo) / 2;
+            let buf = encode_buf(&rgb, mid)?;
+            if buf.len() <= target_bytes {
+                best = buf;
+                best_q = mid;
+                lo = mid.saturating_add(1);
+            } else if mid == 0 {
+                break;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        std::fs::write(dest, &best)?;
+        return Ok(format!(
+            "Compressed to {:.1} KB (JPEG quality {best_q}%, scale {}%).",
+            best.len() as f64 / 1024.0,
+            (scale * 100.0).round() as u32
+        ));
+    }
+    Err(ConversionError::EngineError(
+        "Could not compress image to requested target size.".to_string(),
+    ))
+}
 pub fn convert_images(
     input_paths: &[PathBuf],
     output_dir: Option<&Path>,
@@ -55,17 +116,28 @@ pub fn convert_images(
         );
 
         let img = load_image_oriented(path)?;
-        let temp_file = workspace.file_path(&format!("out-{idx}.{}", target.extension()));
-        let enc_warnings = encode_image_to_file(
-            &img,
-            &temp_file,
-            target,
-            quality,
-            bg_hex,
-            &info.name,
-            info.has_alpha,
-        )?;
-        warnings.extend(enc_warnings);
+        let target_kb = options.target_size_kb.filter(|&kb| kb >= 20);
+        let effective_target = if target_kb.is_some() {
+            ImageTargetFormat::Jpg
+        } else {
+            target
+        };
+        let temp_file = workspace.file_path(&format!("out-{idx}.{}", effective_target.extension()));
+        if let Some(kb) = target_kb {
+            let note = encode_jpeg_to_target_size(&img, &temp_file, (kb as usize) * 1024, bg_hex)?;
+            warnings.push(format!("'{}': {note}", info.name));
+        } else {
+            let enc_warnings = encode_image_to_file(
+                &img,
+                &temp_file,
+                effective_target,
+                quality,
+                bg_hex,
+                &info.name,
+                info.has_alpha,
+            )?;
+            warnings.extend(enc_warnings);
+        }
 
         // Integrity check: verify magic bytes and readable dimensions
         let detected = detect_magic_format(&temp_file)?;
@@ -93,7 +165,7 @@ pub fn convert_images(
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "image".to_string());
-        let dest_path = unique_output_path(&dest_dir, &stem, target.extension());
+        let dest_path = unique_output_path(&dest_dir, &stem, effective_target.extension());
 
         report(
             JobState::Finalizing,

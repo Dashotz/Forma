@@ -74,16 +74,48 @@ pub(crate) fn pdf_escape_text(input: &str) -> String {
     out
 }
 
-/// Resolve a page's MediaBox (width, height) in PDF points, checking inherited Parent dictionaries.
-pub(crate) fn resolve_page_box(doc: &Document, page_id: ObjectId) -> (f32, f32, f32, f32) {
+/// Resolved visual geometry of a PDF page (CropBox preferred over MediaBox, plus inherited `/Rotate`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PageGeometry {
+    pub x0: f32,
+    pub y0: f32,
+    pub raw_w: f32,
+    pub raw_h: f32,
+    pub rotate: i32,
+    pub vis_w: f32,
+    pub vis_h: f32,
+}
+
+impl PageGeometry {
+    /// Emits a PDF `cm` operator mapping upright visual coordinates `(0..vis_w, 0..vis_h)`
+    /// into the page's raw PDF coordinate space, compensating for CropBox origin and `/Rotate`.
+    pub fn visual_ctm_cmd(&self) -> String {
+        match self.rotate {
+            90 => format!("0 1 -1 0 {:.2} {:.2} cm\n", self.x0 + self.raw_w, self.y0),
+            180 => format!(
+                "-1 0 0 -1 {:.2} {:.2} cm\n",
+                self.x0 + self.raw_w,
+                self.y0 + self.raw_h
+            ),
+            270 => format!("0 -1 1 0 {:.2} {:.2} cm\n", self.x0, self.y0 + self.raw_h),
+            _ => format!("1 0 0 1 {:.2} {:.2} cm\n", self.x0, self.y0),
+        }
+    }
+}
+
+fn find_inherited_box(
+    doc: &Document,
+    page_id: ObjectId,
+    key: &[u8],
+) -> Option<(f32, f32, f32, f32)> {
     let mut current_id = Some(page_id);
     for _ in 0..8 {
-        let Some(id) = current_id else { break };
+        let id = current_id?;
         let Ok(Object::Dictionary(dict)) = doc.get_object(id) else {
             break;
         };
-        if let Ok(mb) = dict.get(b"MediaBox").and_then(|o| o.as_array()) {
-            if mb.len() == 4 {
+        if let Ok(arr) = dict.get(key).and_then(|o| o.as_array()) {
+            if arr.len() == 4 {
                 let to_f32 = |o: &Object| -> f32 {
                     match o {
                         Object::Real(v) => *v,
@@ -91,18 +123,66 @@ pub(crate) fn resolve_page_box(doc: &Document, page_id: ObjectId) -> (f32, f32, 
                         _ => 0.0,
                     }
                 };
-                let x0 = to_f32(&mb[0]);
-                let y0 = to_f32(&mb[1]);
-                let x1 = to_f32(&mb[2]);
-                let y1 = to_f32(&mb[3]);
-                if (x1 - x0).abs() > 1.0 && (y1 - y0).abs() > 1.0 {
-                    return (x0, y0, (x1 - x0).abs(), (y1 - y0).abs());
+                let x0 = to_f32(&arr[0]).min(to_f32(&arr[2]));
+                let y0 = to_f32(&arr[1]).min(to_f32(&arr[3]));
+                let x1 = to_f32(&arr[0]).max(to_f32(&arr[2]));
+                let y1 = to_f32(&arr[1]).max(to_f32(&arr[3]));
+                if (x1 - x0) > 1.0 && (y1 - y0) > 1.0 {
+                    return Some((x0, y0, x1 - x0, y1 - y0));
                 }
             }
         }
         current_id = dict.get(b"Parent").ok().and_then(|o| o.as_reference().ok());
     }
-    (0.0, 0.0, 595.28, 841.89)
+    None
+}
+
+/// Resolve a page's effective `/Rotate` (0, 90, 180, or 270), checking inherited Parent dictionaries.
+pub(crate) fn resolve_page_rotation(doc: &Document, page_id: ObjectId) -> i32 {
+    let mut current_id = Some(page_id);
+    for _ in 0..8 {
+        let Some(id) = current_id else { break };
+        let Ok(Object::Dictionary(dict)) = doc.get_object(id) else {
+            break;
+        };
+        if let Ok(rot) = dict.get(b"Rotate").and_then(|o| o.as_i64()) {
+            let norm = (rot as i32).rem_euclid(360);
+            return match norm {
+                90 | 180 | 270 => norm,
+                _ => 0,
+            };
+        }
+        current_id = dict.get(b"Parent").ok().and_then(|o| o.as_reference().ok());
+    }
+    0
+}
+
+/// Resolve a page's CropBox/MediaBox and `/Rotate` into upright visual dimensions.
+pub(crate) fn resolve_page_geometry(doc: &Document, page_id: ObjectId) -> PageGeometry {
+    let (x0, y0, raw_w, raw_h) = find_inherited_box(doc, page_id, b"CropBox")
+        .or_else(|| find_inherited_box(doc, page_id, b"MediaBox"))
+        .unwrap_or((0.0, 0.0, 595.28, 841.89));
+    let rotate = resolve_page_rotation(doc, page_id);
+    let (vis_w, vis_h) = if rotate == 90 || rotate == 270 {
+        (raw_h, raw_w)
+    } else {
+        (raw_w, raw_h)
+    };
+    PageGeometry {
+        x0,
+        y0,
+        raw_w,
+        raw_h,
+        rotate,
+        vis_w,
+        vis_h,
+    }
+}
+
+/// Resolve a page's visual bounding box `(x0, y0, vis_w, vis_h)` in PDF points.
+pub(crate) fn resolve_page_box(doc: &Document, page_id: ObjectId) -> (f32, f32, f32, f32) {
+    let g = resolve_page_geometry(doc, page_id);
+    (g.x0, g.y0, g.vis_w, g.vis_h)
 }
 
 /// Safely injects a font (and optional ExtGState) into a page's Resources and appends an overlay content stream.
@@ -192,6 +272,90 @@ pub(crate) fn append_overlay_to_page(
     }
     new_contents.push(Object::Reference(overlay_stream_id));
 
+    if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
+        page_dict.set("Resources", Object::Dictionary(resources_dict));
+        page_dict.set("Contents", Object::Array(new_contents));
+    }
+    Ok(())
+}
+
+/// Safely injects an Image XObject (and optional ExtGState) into a page's Resources and appends an overlay stream.
+pub(crate) fn append_xobject_overlay_to_page(
+    doc: &mut Document,
+    page_id: ObjectId,
+    xobj_key: &str,
+    xobj_id: ObjectId,
+    ext_gstate: Option<(&str, ObjectId)>,
+    overlay_bytes: Vec<u8>,
+) -> ConversionResult<()> {
+    let overlay_stream_id = doc.add_object(Stream::new(dictionary! {}, overlay_bytes));
+    let res_obj = doc
+        .get_object(page_id)
+        .ok()
+        .and_then(|o| o.as_dict().ok())
+        .and_then(|d| d.get(b"Resources").ok())
+        .cloned();
+    let mut resources_dict = match res_obj {
+        Some(Object::Dictionary(d)) => d,
+        Some(Object::Reference(rid)) => doc
+            .get_object(rid)
+            .ok()
+            .and_then(|o| o.as_dict().ok())
+            .cloned()
+            .unwrap_or_default(),
+        _ => lopdf::Dictionary::new(),
+    };
+    let mut xobj_dict = match resources_dict.get(b"XObject").ok().cloned() {
+        Some(Object::Dictionary(d)) => d,
+        Some(Object::Reference(xid)) => doc
+            .get_object(xid)
+            .ok()
+            .and_then(|o| o.as_dict().ok())
+            .cloned()
+            .unwrap_or_default(),
+        _ => lopdf::Dictionary::new(),
+    };
+    xobj_dict.set(xobj_key, Object::Reference(xobj_id));
+    resources_dict.set("XObject", Object::Dictionary(xobj_dict));
+
+    if let Some((gs_key, gs_id)) = ext_gstate {
+        let mut gs_dict = match resources_dict.get(b"ExtGState").ok().cloned() {
+            Some(Object::Dictionary(d)) => d,
+            Some(Object::Reference(gid)) => doc
+                .get_object(gid)
+                .ok()
+                .and_then(|o| o.as_dict().ok())
+                .cloned()
+                .unwrap_or_default(),
+            _ => lopdf::Dictionary::new(),
+        };
+        gs_dict.set(gs_key, Object::Reference(gs_id));
+        resources_dict.set("ExtGState", Object::Dictionary(gs_dict));
+    }
+
+    let existing_contents = doc
+        .get_object(page_id)
+        .ok()
+        .and_then(|o| o.as_dict().ok())
+        .and_then(|d| d.get(b"Contents").ok())
+        .cloned();
+    let q_open_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
+    let q_close_id = doc.add_object(Stream::new(dictionary! {}, b"\nQ\n".to_vec()));
+    let mut new_contents: Vec<Object> = Vec::new();
+    match existing_contents {
+        Some(Object::Reference(cid)) => {
+            new_contents.push(Object::Reference(q_open_id));
+            new_contents.push(Object::Reference(cid));
+            new_contents.push(Object::Reference(q_close_id));
+        }
+        Some(Object::Array(arr)) => {
+            new_contents.push(Object::Reference(q_open_id));
+            new_contents.extend(arr);
+            new_contents.push(Object::Reference(q_close_id));
+        }
+        _ => {}
+    }
+    new_contents.push(Object::Reference(overlay_stream_id));
     if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
         page_dict.set("Resources", Object::Dictionary(resources_dict));
         page_dict.set("Contents", Object::Array(new_contents));

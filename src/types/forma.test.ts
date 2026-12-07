@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { formatBytes, getToolById, TOOLS } from "./forma";
 
 describe("forma tool registry and helpers", () => {
-  it("registers all 48 tools with unique IDs and valid minFiles", () => {
+  it("registers all 59 tools with unique IDs and valid minFiles", () => {
     const ids = new Set(TOOLS.map((t) => t.id));
     expect(ids.size).toBe(TOOLS.length);
-    expect(TOOLS.length).toBe(48);
+    expect(TOOLS.length).toBe(59);
 
     for (const tool of TOOLS) {
       expect(tool.minFiles).toBeGreaterThanOrEqual(0);

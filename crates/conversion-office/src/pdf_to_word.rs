@@ -17,42 +17,25 @@ Set-ItemProperty -Path $optKey -Name 'DisableConvertPdfWarning' -Value 1 -Type D
 
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false
+$word.ScreenUpdating = $false
 $word.DisplayAlerts = 0
 $word.AutomationSecurity = 3
 try {
     $doc = $word.Documents.Open($env:FORMA_INPUT_PATH, $false, $true, $false)
     try {
-        # Match original PDF page count when Word PDF Reflow adds extra margin/spacing overflow
+        # Only gently trim BottomMargin on pure text-only documents with 1-page overflow.
+        # Never shift TopMargin or paragraph spacing when floating shapes/banners or tables exist,
+        # because moving text upward misaligns it from page-anchored colored bars and divider lines.
         $targetPages = [int]$env:FORMA_TARGET_PAGES
-        if ($targetPages -gt 0) {
+        if ($targetPages -gt 0 -and $doc.Shapes.Count -eq 0 -and $doc.Tables.Count -eq 0) {
             $doc.Repaginate()
             $curPages = $doc.ComputeStatistics(2)
-            $step = 0
-            while ($curPages -gt $targetPages -and $step -lt 4) {
+            if ($curPages -eq ($targetPages + 1)) {
                 foreach ($sec in $doc.Sections) {
                     $ps = $sec.PageSetup
-                    if ($ps.TopMargin -gt 20) { $ps.TopMargin = [Math]::Max(18, $ps.TopMargin * 0.78) }
-                    if ($ps.BottomMargin -gt 20) { $ps.BottomMargin = [Math]::Max(18, $ps.BottomMargin * 0.78) }
-                    if ($ps.HeaderDistance -gt 12) { $ps.HeaderDistance = [Math]::Max(10, $ps.HeaderDistance * 0.8) }
+                    if ($ps.BottomMargin -gt 24) { $ps.BottomMargin = [Math]::Max(20, $ps.BottomMargin * 0.75) }
                     if ($ps.FooterDistance -gt 12) { $ps.FooterDistance = [Math]::Max(10, $ps.FooterDistance * 0.8) }
                 }
-                foreach ($p in $doc.Paragraphs) {
-                    if ($p.SpaceAfter -gt 0) { $p.SpaceAfter = [Math]::Round($p.SpaceAfter * 0.72, 1) }
-                    if ($p.SpaceBefore -gt 0) { $p.SpaceBefore = [Math]::Round($p.SpaceBefore * 0.72, 1) }
-                }
-                if ($step -ge 2) {
-                    foreach ($p in $doc.Paragraphs) {
-                        try {
-                            $sz = $p.Range.Font.Size
-                            if ($sz -gt 7 -and $sz -lt 400) {
-                                $p.Range.Font.Size = [Math]::Round($sz * 0.95, 1)
-                            }
-                        } catch {}
-                    }
-                }
-                $doc.Repaginate()
-                $curPages = $doc.ComputeStatistics(2)
-                $step++
             }
         }
 
@@ -80,6 +63,7 @@ fn convert_pdf_to_docx_via_word(
     let pages_str = orig_page_count.to_string();
     let work_dir = dest_docx.parent().unwrap_or_else(|| Path::new("."));
 
+    let timeout_secs = (90u64 + (orig_page_count as u64) * 10).clamp(120, 240);
     run_powershell_with_timeout(
         PDF_TO_DOCX_PS,
         &[
@@ -88,7 +72,7 @@ fn convert_pdf_to_docx_via_word(
             ("FORMA_TARGET_PAGES", &pages_str),
         ],
         work_dir,
-        75,
+        timeout_secs,
         cancel,
     )
 }
@@ -99,7 +83,7 @@ fn convert_pdf_to_docx_via_word(
 pub fn pdf_to_word(
     input_paths: &[PathBuf],
     output_dir: Option<&Path>,
-    _options: &JobOptions,
+    options: &JobOptions,
     cancel: &CancellationToken,
     report: &ProgressReporter,
 ) -> ConversionResult<(Vec<OutputArtifact>, Vec<String>)> {
@@ -133,20 +117,72 @@ pub fn pdf_to_word(
         let name = info.name;
         let temp_docx = workspace.file_path(&format!("doc-{idx}.docx"));
         let mut converted_with_word = false;
+        let exact_visual = options.pdf_to_word_mode.as_deref() == Some("exact");
 
-        if use_word_reflow {
-            report(
-                JobState::Processing,
-                25 + ((idx * 55) / total) as u8,
-                format!(
-                    "Reconstructing layout with Word engine ({}/{total})...",
-                    idx + 1
-                ),
-            );
+        if exact_visual {
+            match crate::docx_visual::write_visual_docx_from_pdf(
+                src_path, &temp_docx, cancel, report,
+            ) {
+                Ok(()) if temp_docx.is_file() => {
+                    converted_with_word = true;
+                }
+                Ok(()) => {}
+                Err(ConversionError::Cancelled) => return Err(ConversionError::Cancelled),
+                Err(e) => {
+                    warnings.push(format!(
+                        "Exact Visual Layout unavailable for '{name}' ({e}); fell back to standard conversion."
+                    ));
+                }
+            }
+        }
+
+        if !converted_with_word && use_word_reflow {
             #[cfg(windows)]
             {
+                // Detect scanned/image-only PDFs (no embedded text layer). Cleaning colored watermarks
+                // and sharpening dark ink at 300 DPI dramatically improves Microsoft Word's OCR accuracy
+                // on scanned transcripts, certificates, and forms with crests/seals behind the text.
+                let mut word_input = src_path.to_path_buf();
+                let is_scanned = extract_pages_text(src_path)
+                    .map(|(_, chars)| chars < 30)
+                    .unwrap_or(false);
+                if is_scanned {
+                    report(
+                        JobState::Processing,
+                        18 + ((idx * 25) / total) as u8,
+                        format!(
+                            "Cleaning scanned watermarks & sharpening ink for {} ({}/{total})...",
+                            name,
+                            idx + 1
+                        ),
+                    );
+                    let cleaned_pdf = workspace.file_path(&format!("ocr-clean-{idx}.pdf"));
+                    if conversion_pdf::create_ocr_cleaned_pdf(
+                        src_path,
+                        &cleaned_pdf,
+                        cancel,
+                        report,
+                    )
+                    .is_ok()
+                        && cleaned_pdf.is_file()
+                    {
+                        word_input = cleaned_pdf;
+                        warnings.push(format!(
+                            "'{name}' is a scanned/image-only PDF; cleaned background watermarks and sharpened ink at 300 DPI before Word OCR to improve text accuracy."
+                        ));
+                    }
+                }
+
+                report(
+                    JobState::Processing,
+                    40 + ((idx * 40) / total) as u8,
+                    format!(
+                        "Reconstructing layout with Word engine ({}/{total})...",
+                        idx + 1
+                    ),
+                );
                 let orig_pages = info.page_count.unwrap_or(0);
-                match convert_pdf_to_docx_via_word(src_path, &temp_docx, orig_pages, cancel) {
+                match convert_pdf_to_docx_via_word(&word_input, &temp_docx, orig_pages, cancel) {
                     Ok(()) if temp_docx.is_file() => {
                         converted_with_word = true;
                     }

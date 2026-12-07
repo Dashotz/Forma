@@ -49,10 +49,13 @@ export function defaultOptionsFor(
         startNumber: 1,
         pageRanges: "",
       };
-    case "office-to-pdf":
     case "pdf-to-word":
+      return { pdfToWordMode: "editable" };
     case "pdf-to-excel":
+      return { pdfToExcelMode: "auto" };
     case "pdf-to-pptx":
+      return { dpi: 200 };
+    case "office-to-pdf":
     case "csv-to-excel":
       return {};
     case "pdf-ocr":
@@ -171,6 +174,18 @@ export function defaultOptionsFor(
     case "qr-studio":
     case "unit-calc":
     case "invoice-studio":
+    case "image-mockup":
+    case "image-creative":
+    case "image-favicon":
+    case "dev-format-curl":
+    case "dev-net-sys":
+    case "dev-crypto-keys":
+    case "barcode-studio":
+    case "time-tools":
+    case "pdf-power":
+    case "pdf-sign-redact":
+    case "image-id-photo":
+    case "subtitle-studio":
       return {};
   }
 }

@@ -287,30 +287,6 @@ fn reveal_in_folder(path: String) -> Result<(), String> {
     }
 }
 
-fn encode_base64(input: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
-    for chunk in input.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
-        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
-        let triple = (b0 << 16) | (b1 << 8) | b2;
-        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
-        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
-        out.push(if chunk.len() > 1 {
-            TABLE[((triple >> 6) & 0x3F) as usize] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            TABLE[(triple & 0x3F) as usize] as char
-        } else {
-            '='
-        });
-    }
-    out
-}
-
 #[tauri::command]
 async fn get_file_thumbnail(path: String, max_dim: Option<u32>) -> Result<Option<String>, String> {
     let dim = max_dim.unwrap_or(160).clamp(48, 1600);
@@ -324,7 +300,10 @@ async fn get_file_thumbnail(path: String, max_dim: Option<u32>) -> Result<Option
         } else {
             None
         };
-        Ok(png_bytes.map(|b| format!("data:image/png;base64,{}", encode_base64(&b))))
+        Ok(
+            png_bytes
+                .map(|b| format!("data:image/png;base64,{}", file_commands::encode_base64(&b))),
+        )
     })
     .await
     .map_err(|e| e.to_string())?
@@ -344,7 +323,10 @@ async fn get_pdf_page_thumbnail(
             return Ok(None);
         }
         let png_bytes = conversion_pdf::create_pdf_page_thumbnail_png_bytes(&p, page, dim).ok();
-        Ok(png_bytes.map(|b| format!("data:image/png;base64,{}", encode_base64(&b))))
+        Ok(
+            png_bytes
+                .map(|b| format!("data:image/png;base64,{}", file_commands::encode_base64(&b))),
+        )
     })
     .await
     .map_err(|e| e.to_string())?
@@ -472,6 +454,14 @@ pub fn run() {
             file_commands::inspect_zip,
             file_commands::compute_hashes,
             file_commands::inspect_file_deep_cmd,
+            file_commands::inspect_pdf_advanced_cmd,
+            file_commands::strip_pdf_metadata_cmd,
+            file_commands::pdf_to_text_cmd,
+            file_commands::bates_number_pdf_cmd,
+            file_commands::read_audio_preview_data_url,
+            file_commands::save_signed_pdf_cmd,
+            file_commands::nup_pdf_cmd,
+            file_commands::strip_office_metadata_cmd,
             list_folder_files,
             start_job,
             cancel_job,

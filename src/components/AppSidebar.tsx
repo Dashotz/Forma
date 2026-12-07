@@ -13,6 +13,7 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CATEGORY_THEME } from "../lib/categoryTheme";
 import type { NavSection, ToolCategory, ToolId } from "../types/forma";
 import { getToolById, TOOLS } from "../types/forma";
 import { ToolIcon } from "./ToolIcon";
@@ -93,7 +94,7 @@ export function AppSidebar({
   return (
     <>
       {/* Desktop compact sidebar */}
-      <aside className="hidden md:flex md:w-56 lg:w-60 shrink-0 flex-col border-r border-zinc-200/80 bg-zinc-50/70 dark:border-zinc-800/80 dark:bg-zinc-950">
+      <aside className="hidden md:flex md:w-56 lg:w-60 shrink-0 flex-col border-r border-zinc-200/80 bg-white dark:border-zinc-800/80 dark:bg-zinc-950">
         {/* Brand mark */}
         <div className="flex h-13 items-center gap-2.5 px-4 border-b border-zinc-200/70 dark:border-zinc-800/70">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 dark:bg-zinc-100">
@@ -203,8 +204,12 @@ export function AppSidebar({
                         : "text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${CATEGORY_THEME[id].iconBox}`}
+                      >
+                        <Icon className="h-3 w-3" strokeWidth={2} />
+                      </span>
                       <span className="truncate">{label}</span>
                     </span>
                     <span className="flex items-center gap-1 shrink-0">

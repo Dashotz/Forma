@@ -240,3 +240,69 @@ fn converts_csv_with_quoted_commas_to_valid_xlsx() {
         DetectedFormat::Xlsx
     );
 }
+
+#[cfg(windows)]
+#[test]
+fn converts_pdf_to_exact_visual_docx() {
+    let ws = TempWorkspace::new().unwrap();
+    let pdf = ws.file_path("overlap_demo.pdf");
+    let mut doc = lopdf::Document::with_version("1.7");
+    let pages_id = doc.new_object_id();
+    let font_id = doc.add_object(lopdf::dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica",
+    });
+    let resources_id = doc.add_object(lopdf::dictionary! {
+        "Font" => lopdf::dictionary! { "F1" => font_id },
+    });
+    let content_id = doc.add_object(lopdf::Stream::new(
+        lopdf::dictionary! {},
+        b"BT /F1 18 Tf 72 720 Td (Exact Visual Layout Test) Tj ET".to_vec(),
+    ));
+    let page_id = doc.add_object(lopdf::dictionary! {
+        "Type" => "Page",
+        "Parent" => pages_id,
+        "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+        "Resources" => resources_id,
+        "Contents" => content_id,
+    });
+    doc.objects.insert(
+        pages_id,
+        lopdf::Object::Dictionary(lopdf::dictionary! {
+            "Type" => "Pages",
+            "Kids" => vec![page_id.into()],
+            "Count" => 1,
+        }),
+    );
+    let catalog_id = doc.add_object(lopdf::dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_id,
+    });
+    doc.trailer.set("Root", catalog_id);
+    doc.save(&pdf).unwrap();
+
+    let cancel = CancellationToken::new();
+    let rep = noop_reporter();
+    let (out, warnings) = pdf_to_word(
+        &[pdf],
+        Some(ws.path()),
+        &JobOptions {
+            pdf_to_word_mode: Some("exact".to_string()),
+            ..Default::default()
+        },
+        &cancel,
+        &rep,
+    )
+    .unwrap();
+    assert_eq!(out.len(), 1);
+    assert!(warnings.is_empty(), "Unexpected warnings: {warnings:?}");
+    assert_eq!(
+        detect_magic_format(Path::new(&out[0].path)).unwrap(),
+        DetectedFormat::Docx
+    );
+    let file = std::fs::File::open(&out[0].path).unwrap();
+    let mut zip = zip::ZipArchive::new(file).unwrap();
+    assert!(zip.by_name("word/media/page1.png").is_ok());
+    assert!(zip.by_name("word/document.xml").is_ok());
+}

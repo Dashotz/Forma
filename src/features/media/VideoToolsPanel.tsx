@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getFfmpegStatus, inspectVideo } from "../../services/tauri";
 import {
@@ -28,9 +28,14 @@ export function VideoToolsPanel({
 }: VideoToolsPanelProps) {
   const [ffStatus, setFfStatus] = useState<FfmpegStatus | null>(null);
   const [videoInfo, setVideoInfo] = useState<VideoSummary | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+
+  const checkFfmpeg = () => {
+    void getFfmpegStatus().then(setFfStatus);
+  };
 
   useEffect(() => {
-    void getFfmpegStatus().then(setFfStatus);
+    checkFfmpeg();
   }, []);
 
   const videoPath = primaryFile?.path ?? "";
@@ -71,7 +76,33 @@ export function VideoToolsPanel({
           ) : (
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" strokeWidth={1.75} />
           )}
-          <span>{ffStatus.note}</span>
+          <div className="flex-1 space-y-1.5">
+            <span>{ffStatus.note}</span>
+            {!ffStatus.available && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText("winget install Gyan.FFmpeg").catch(() => {});
+                    setCopiedCmd(true);
+                    setTimeout(() => setCopiedCmd(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-white dark:border-amber-500/40 dark:bg-zinc-900 dark:text-amber-200"
+                >
+                  {copiedCmd ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                  <span>{copiedCmd ? "Copied!" : "Copy winget command"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={checkFfmpeg}
+                  className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-white dark:border-amber-500/40 dark:bg-zinc-900 dark:text-amber-200"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Recheck FFmpeg</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -221,13 +252,36 @@ export function VideoToolsPanel({
                   <button
                     key={q.crf}
                     type="button"
-                    onClick={() => patchMedia({ videoCrf: q.crf })}
-                    className={pillClass((media.videoCrf ?? 24) === q.crf)}
+                    onClick={() => patchMedia({ videoCrf: q.crf, videoTargetMb: undefined })}
+                    className={pillClass(!media.videoTargetMb && (media.videoCrf ?? 24) === q.crf)}
                   >
                     {q.label}
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Target File Size (optional — auto-computes bitrate for Discord/Email)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { mb: undefined, label: "Off" },
+                { mb: 8, label: "< 8 MB (Discord)" },
+                { mb: 25, label: "< 25 MB (Email)" },
+                { mb: 50, label: "< 50 MB" },
+              ].map((t) => (
+                <button
+                  key={t.label}
+                  type="button"
+                  onClick={() => patchMedia({ videoTargetMb: t.mb })}
+                  className={pillClass(media.videoTargetMb === t.mb)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
           </div>
 

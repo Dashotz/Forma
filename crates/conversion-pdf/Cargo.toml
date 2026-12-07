@@ -9,6 +9,7 @@ conversion-core = { path = "../conversion-core" }
 conversion-images = { path = "../conversion-images" }
 image.workspace = true
 lopdf.workspace = true
+serde.workspace = true
 uuid.workspace = true
 
 [target.'cfg(windows)'.dependencies]

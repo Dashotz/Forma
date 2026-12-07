@@ -43,29 +43,37 @@ fn wrap_text(text: &str, max_chars: usize) -> Vec<String> {
     }
     let mut lines = Vec::new();
     let mut current = String::new();
+    let push_long_word = |word: &str, lines: &mut Vec<String>, current: &mut String| {
+        let mut rest = word;
+        while rest.chars().count() > cap {
+            let split_at = rest
+                .char_indices()
+                .nth(cap)
+                .map(|(i, _)| i)
+                .unwrap_or(rest.len());
+            lines.push(rest[..split_at].to_string());
+            rest = &rest[split_at..];
+        }
+        current.push_str(rest);
+    };
     for word in text.split_whitespace() {
+        let wlen = word.chars().count();
         if current.is_empty() {
-            if word.len() > cap {
-                let mut rest = word;
-                while rest.len() > cap {
-                    let split_at = rest
-                        .char_indices()
-                        .nth(cap)
-                        .map(|(i, _)| i)
-                        .unwrap_or(rest.len());
-                    lines.push(rest[..split_at].to_string());
-                    rest = &rest[split_at..];
-                }
-                current.push_str(rest);
+            if wlen > cap {
+                push_long_word(word, &mut lines, &mut current);
             } else {
                 current.push_str(word);
             }
-        } else if current.len() + 1 + word.len() <= cap {
+        } else if current.chars().count() + 1 + wlen <= cap {
             current.push(' ');
             current.push_str(word);
         } else {
             lines.push(std::mem::take(&mut current));
-            current.push_str(word);
+            if wlen > cap {
+                push_long_word(word, &mut lines, &mut current);
+            } else {
+                current.push_str(word);
+            }
         }
     }
     if !current.is_empty() {
@@ -257,7 +265,7 @@ fn render_markdown_pages(markdown: &str, page_w: f32, page_h: f32) -> Vec<Vec<u8
             let wrapped = wrap_text(&clean_inline_markdown(item), body_chars.saturating_sub(4));
             for (idx, line) in wrapped.iter().enumerate() {
                 let text = if idx == 0 {
-                    format!("•  {line}")
+                    format!("-  {line}")
                 } else {
                     format!("   {line}")
                 };

@@ -9,7 +9,9 @@ interface LineItem {
 }
 
 export function InvoiceStudio() {
-  const [docType, setDocType] = useState<"INVOICE" | "RECEIPT" | "QUOTE">("INVOICE");
+  const [docType, setDocType] = useState<
+    "INVOICE" | "RECEIPT" | "QUOTE" | "PURCHASE ORDER" | "PACKING SLIP" | "EXPENSE REPORT"
+  >("INVOICE");
   const [docNumber, setDocNumber] = useState("INV-2026-001");
   const [currency, setCurrency] = useState("₱");
   const [fromName, setFromName] = useState("Your Studio / Business");
@@ -32,8 +34,17 @@ export function InvoiceStudio() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <div className="flex gap-1.5">
-          {(["INVOICE", "RECEIPT", "QUOTE"] as const).map((t) => (
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              "INVOICE",
+              "RECEIPT",
+              "QUOTE",
+              "PURCHASE ORDER",
+              "PACKING SLIP",
+              "EXPENSE REPORT",
+            ] as const
+          ).map((t) => (
             <button
               key={t}
               type="button"

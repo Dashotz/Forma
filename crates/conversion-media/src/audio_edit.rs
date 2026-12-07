@@ -1,11 +1,55 @@
 use crate::audio_pcm::{
     convert_channels, decode_audio_pcm, resample_linear, write_wav_f32_as_pcm16,
 };
+use crate::ffmpeg::{find_ffmpeg, run_ffmpeg_with_timeout};
 use conversion_core::{
     finalize_output, unique_output_path, CancellationToken, ConversionError, ConversionResult,
     JobOptions, JobState, MediaOptions, OutputArtifact, ProgressReporter, TempWorkspace,
 };
 use std::path::{Path, PathBuf};
+
+/// Finalizes a rendered temp WAV into WAV (pure Rust) or MP3/FLAC/OGG/M4A (via local FFmpeg).
+fn transcode_wav_if_needed(
+    temp_wav: &Path,
+    workspace: &TempWorkspace,
+    target_fmt: &str,
+    cancel: &CancellationToken,
+) -> ConversionResult<(PathBuf, &'static str)> {
+    let ext = match target_fmt {
+        "mp3" => "mp3",
+        "flac" => "flac",
+        "ogg" => "ogg",
+        "m4a" => "m4a",
+        _ => return Ok((temp_wav.to_path_buf(), "wav")),
+    };
+    let ffmpeg = find_ffmpeg().ok_or_else(|| {
+        ConversionError::EngineError(format!(
+            "Saving as {} requires local FFmpeg (`winget install Gyan.FFmpeg`). Select WAV for zero-dependency offline export.",
+            ext.to_uppercase()
+        ))
+    })?;
+    let out = workspace.file_path(&format!("out.{ext}"));
+    let mut args = vec![
+        "-y".to_string(),
+        "-i".to_string(),
+        temp_wav.to_string_lossy().to_string(),
+    ];
+    match ext {
+        "mp3" => args.extend([
+            "-c:a".into(),
+            "libmp3lame".into(),
+            "-q:a".into(),
+            "2".into(),
+        ]),
+        "flac" => args.extend(["-c:a".into(), "flac".into()]),
+        "ogg" => args.extend(["-c:a".into(), "libvorbis".into(), "-q:a".into(), "5".into()]),
+        "m4a" => args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), "192k".into()]),
+        _ => {}
+    }
+    args.push(out.to_string_lossy().to_string());
+    run_ffmpeg_with_timeout(&ffmpeg, &args, workspace.path(), 180, cancel)?;
+    Ok((out, ext))
+}
 
 fn remove_silent_sections(
     samples: &[f32],
@@ -217,13 +261,15 @@ pub fn edit_audio(
             &media,
         )?;
 
-        let temp_out = workspace.file_path(&format!("edited-{idx}.wav"));
+        let temp_wav = workspace.file_path(&format!("edited-{idx}.wav"));
+        let out_fmt = media.audio_output_format.as_deref().unwrap_or("wav");
         report(
             JobState::Finalizing,
             88,
-            "Writing 16-bit WAV...".to_string(),
+            format!("Encoding {}...", out_fmt.to_uppercase()),
         );
-        write_wav_f32_as_pcm16(&temp_out, decoded.sample_rate, out_ch, &out_samples)?;
+        write_wav_f32_as_pcm16(&temp_wav, decoded.sample_rate, out_ch, &out_samples)?;
+        let (final_tmp, ext) = transcode_wav_if_needed(&temp_wav, &workspace, out_fmt, cancel)?;
 
         let dest_dir = output_dir
             .map(Path::to_path_buf)
@@ -233,8 +279,8 @@ pub fn edit_audio(
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "audio".to_string());
-        let dest_path = unique_output_path(&dest_dir, &format!("{stem}_edited"), "wav");
-        let size_bytes = finalize_output(&temp_out, &dest_path)?;
+        let dest_path = unique_output_path(&dest_dir, &format!("{stem}_edited"), ext);
+        let size_bytes = finalize_output(&final_tmp, &dest_path)?;
 
         outputs.push(OutputArtifact {
             name: dest_path
@@ -405,13 +451,15 @@ pub fn join_audio(
     }
 
     let workspace = TempWorkspace::new()?;
-    let temp_out = workspace.file_path("joined.wav");
+    let temp_wav = workspace.file_path("joined.wav");
+    let out_fmt = media.audio_output_format.as_deref().unwrap_or("wav");
     report(
         JobState::Finalizing,
         90,
-        "Writing joined WAV...".to_string(),
+        format!("Encoding joined {}...", out_fmt.to_uppercase()),
     );
-    write_wav_f32_as_pcm16(&temp_out, target_sr, target_ch, &combined)?;
+    write_wav_f32_as_pcm16(&temp_wav, target_sr, target_ch, &combined)?;
+    let (final_tmp, ext) = transcode_wav_if_needed(&temp_wav, &workspace, out_fmt, cancel)?;
 
     let dest_dir = output_dir
         .map(Path::to_path_buf)
@@ -422,8 +470,8 @@ pub fn join_audio(
         .as_deref()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or("joined_audio");
-    let dest_path = unique_output_path(&dest_dir, stem, "wav");
-    let size_bytes = finalize_output(&temp_out, &dest_path)?;
+    let dest_path = unique_output_path(&dest_dir, stem, ext);
+    let size_bytes = finalize_output(&final_tmp, &dest_path)?;
 
     let artifact = OutputArtifact {
         name: dest_path

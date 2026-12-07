@@ -3,6 +3,7 @@ node_modules/
 dist/
 target/
 src-tauri/gen/
+e2e-outputs/
 
 # Logs & local OS files
 *.log

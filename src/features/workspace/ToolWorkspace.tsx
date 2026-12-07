@@ -80,7 +80,6 @@ export function ToolWorkspace({
     tool.id === "pdf-organize" || tool.id === "image-resize";
   const needsFiles = tool.minFiles > 0;
   const isInspectOnly =
-    tool.id === "audio-inspect" ||
     tool.id === "media-capture" ||
     tool.id === "file-hasher" ||
     tool.id === "file-inspector";
@@ -140,6 +139,7 @@ export function ToolWorkspace({
       {(files.length > 0 || !needsFiles) && (
         <ConversionOptions
           tool={tool.id}
+          files={files}
           options={options}
           outputDir={outputDir}
           hasAlphaInput={files.some((f) => f.hasAlpha)}

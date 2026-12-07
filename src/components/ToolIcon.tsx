@@ -1,6 +1,7 @@
 import {
   Activity,
   AudioWaveform,
+  Barcode,
   Binary,
   Braces,
   Calculator,
@@ -16,6 +17,7 @@ import {
   FileImage,
   FilePlus2,
   Files,
+  FileSearch,
   FileSpreadsheet,
   FileType2,
   FileUp,
@@ -24,6 +26,7 @@ import {
   Hash,
   Image as ImageIcon,
   KeyRound,
+  KeySquare,
   Layers,
   LayoutGrid,
   ListMusic,
@@ -31,8 +34,11 @@ import {
   LockOpen,
   Maximize,
   Minimize2,
+  Monitor,
   Music,
+  Network,
   Palette,
+  PenTool,
   Presentation,
   QrCode,
   Receipt,
@@ -42,9 +48,13 @@ import {
   Scissors,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Stamp,
+  Terminal,
+  Timer,
   Type,
   Video,
+  Wand2,
 } from "lucide-react";
 import type { ToolId } from "../types/forma";
 
@@ -152,6 +162,26 @@ export function ToolIcon({ tool, className = "h-4 w-4" }: ToolIconProps) {
       return <Calculator {...props} />;
     case "invoice-studio":
       return <Receipt {...props} />;
+    case "image-mockup":
+      return <Monitor {...props} />;
+    case "image-creative":
+      return <Wand2 {...props} />;
+    case "image-favicon":
+      return <Sparkles {...props} />;
+    case "dev-format-curl":
+      return <Terminal {...props} />;
+    case "dev-net-sys":
+      return <Network {...props} />;
+    case "dev-crypto-keys":
+      return <KeySquare {...props} />;
+    case "barcode-studio":
+      return <Barcode {...props} />;
+    case "time-tools":
+      return <Timer {...props} />;
+    case "pdf-power":
+      return <FileSearch {...props} />;
+    case "pdf-sign-redact":
+      return <PenTool {...props} />;
   }
 }
 

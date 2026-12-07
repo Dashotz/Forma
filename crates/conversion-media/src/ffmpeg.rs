@@ -38,13 +38,31 @@ fn find_binary(name: &str) -> Option<PathBuf> {
         let mut extras = vec![
             PathBuf::from(r"C:\ffmpeg\bin").join(&exe_name),
             PathBuf::from(r"C:\Program Files\ffmpeg\bin").join(&exe_name),
+            PathBuf::from(r"C:\Program Files (x86)\ffmpeg\bin").join(&exe_name),
+            PathBuf::from(r"C:\ProgramData\chocolatey\bin").join(&exe_name),
         ];
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            extras.push(PathBuf::from(&profile).join(r"scoop\shims").join(&exe_name));
+        }
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            extras.push(
-                PathBuf::from(&local)
-                    .join(r"Microsoft\WinGet\Links")
-                    .join(&exe_name),
-            );
+            let local_pb = PathBuf::from(&local);
+            extras.push(local_pb.join(r"Microsoft\WinGet\Links").join(&exe_name));
+            // Also scan WinGet Packages\Gyan.FFmpeg*\ffmpeg*\bin in case Links wasn't refreshed yet
+            let pkg_root = local_pb.join(r"Microsoft\WinGet\Packages");
+            if let Ok(entries) = std::fs::read_dir(&pkg_root) {
+                for entry in entries.flatten() {
+                    let fname = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                    if fname.contains("ffmpeg") {
+                        let p = entry.path();
+                        extras.push(p.join("bin").join(&exe_name));
+                        if let Ok(sub) = std::fs::read_dir(&p) {
+                            for s in sub.flatten() {
+                                extras.push(s.path().join("bin").join(&exe_name));
+                            }
+                        }
+                    }
+                }
+            }
         }
         for c in extras {
             if c.is_file() {
