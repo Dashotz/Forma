@@ -2,11 +2,13 @@ import { FolderOpen, RotateCcw } from "lucide-react";
 import { FileHasherPanel } from "../features/files/FileHasherPanel";
 import { FileInspectorPanel } from "../features/files/FileInspectorPanel";
 import { FilesOptions } from "../features/files/FilesOptions";
+import { ImageEditLivePreview } from "../features/images/ImageEditLivePreview";
 import { ImageEditOptions } from "../features/images/ImageEditOptions";
 import { ImageOptions } from "../features/images/ImageOptions";
 import { MediaOptions } from "../features/media/MediaOptions";
 import { OfficeOptions } from "../features/office/OfficeOptions";
 import { PdfCoreOptions } from "../features/pdf/PdfCoreOptions";
+import { PdfLivePreview } from "../features/pdf/PdfLivePreview";
 import { PdfPageOrganizer } from "../features/pdf/PdfPageOrganizer";
 import { PdfSecurityOptions } from "../features/pdf/PdfSecurityOptions";
 import { PdfUtilityOptions } from "../features/pdf/PdfUtilityOptions";
@@ -61,10 +63,22 @@ export function ConversionOptions({
         update={update}
       />
       {tool === "image-edit" && (
-        <ImageEditOptions
+        <>
+          <ImageEditLivePreview primaryFile={primaryFile} options={options} />
+          <ImageEditOptions
+            options={options}
+            pillClass={pillClass}
+            update={update}
+          />
+        </>
+      )}
+      {(tool === "pdf-watermark" ||
+        tool === "pdf-page-numbers" ||
+        tool === "pdf-rotate") && (
+        <PdfLivePreview
+          tool={tool}
+          primaryFile={primaryFile}
           options={options}
-          pillClass={pillClass}
-          update={update}
         />
       )}
       <PdfCoreOptions
