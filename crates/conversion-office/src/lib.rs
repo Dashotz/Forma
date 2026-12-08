@@ -4,6 +4,7 @@ mod engine;
 mod metadata;
 mod office_to_pdf;
 mod ooxml;
+mod ooxml_fallback;
 mod pdf_to_excel;
 mod pdf_to_pptx;
 mod pdf_to_word;

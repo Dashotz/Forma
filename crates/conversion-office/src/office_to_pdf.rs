@@ -1,6 +1,7 @@
 use crate::engine::{detect_office_engine, run_command_with_timeout, OfficeEngine};
 #[cfg(windows)]
 use crate::engine::{run_powershell_with_timeout, CREATE_NO_WINDOW};
+use crate::ooxml_fallback::convert_ooxml_to_pdf_builtin;
 use conversion_core::{
     detect_magic_format, finalize_output, inspect_file, unique_output_path, CancellationToken,
     ConversionError, ConversionResult, DetectedFormat, JobOptions, JobState, OutputArtifact,
@@ -202,10 +203,11 @@ pub fn office_to_pdf(
     }
 
     let engine = detect_office_engine();
+    let mut warnings = Vec::new();
     if engine == OfficeEngine::None {
-        return Err(ConversionError::EngineError(
-            "No local Office engine detected. Install LibreOffice (free, offline) or Microsoft Office to convert Word, Excel, and PowerPoint files to PDF.".to_string(),
-        ));
+        warnings.push(
+            "Microsoft Office / LibreOffice not detected; converted using Forma's built-in offline Office engine (text & tables preserved).".to_string(),
+        );
     }
 
     let workspace = TempWorkspace::new()?;
@@ -237,12 +239,12 @@ pub fn office_to_pdf(
                 }
                 #[cfg(not(windows))]
                 {
-                    return Err(ConversionError::EngineError(
-                        "Microsoft Office automation is only available on Windows.".to_string(),
-                    ));
+                    convert_ooxml_to_pdf_builtin(info.format, src_path, &workspace, idx, cancel)?
                 }
             }
-            OfficeEngine::None => unreachable!(),
+            OfficeEngine::None => {
+                convert_ooxml_to_pdf_builtin(info.format, src_path, &workspace, idx, cancel)?
+            }
         };
 
         report(
@@ -273,5 +275,5 @@ pub fn office_to_pdf(
         });
     }
 
-    Ok((outputs, Vec::new()))
+    Ok((outputs, warnings))
 }

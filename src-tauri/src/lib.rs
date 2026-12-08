@@ -366,22 +366,20 @@ fn get_platform_capabilities() -> PlatformCapabilities {
         ToolId::FileInspector,
         ToolId::FileCrypto,
     ];
-    // PDF-to-Images uses Windows.Data.Pdf on Windows (and PDFKit on iOS once linked on Mac)
-    if cfg!(any(windows, target_os = "ios")) {
+    // PDF-to-Images uses Windows.Data.Pdf on Windows, native PdfRenderer on Android, and PDFKit on iOS
+    if cfg!(any(windows, target_os = "android", target_os = "ios")) {
         tools.push(ToolId::PdfToImages);
     }
     // Offline OCR uses built-in Windows.Media.Ocr on Windows
     if cfg!(windows) {
         tools.push(ToolId::PdfOcr);
     }
-    // Office-to-PDF and desktop Video/Capture tools require desktop capabilities
-    if !is_mobile {
-        tools.push(ToolId::OfficeToPdf);
-        tools.push(ToolId::VideoFrames);
-        tools.push(ToolId::VideoEdit);
-        tools.push(ToolId::VideoExtractAudio);
-        tools.push(ToolId::MediaCapture);
-    }
+    // Video, Capture, and Office-to-PDF all have built-in offline support on both desktop & mobile
+    tools.push(ToolId::OfficeToPdf);
+    tools.push(ToolId::VideoFrames);
+    tools.push(ToolId::VideoEdit);
+    tools.push(ToolId::VideoExtractAudio);
+    tools.push(ToolId::MediaCapture);
 
     PlatformCapabilities {
         is_mobile,

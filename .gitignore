@@ -19,3 +19,6 @@ desktop.ini
 # Local planning docs (optional: remove if you want to commit them)
 *.docx
 
+
+# Bundled FFmpeg binaries for Full Edition Windows installer (downloaded at build time)
+src-tauri/resources/bin/

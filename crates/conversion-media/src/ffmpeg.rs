@@ -24,6 +24,21 @@ fn find_binary(name: &str) -> Option<PathBuf> {
         name.to_string()
     };
 
+    // 1. Highest priority: bundled FFmpeg shipped with Forma Full Edition
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            for candidate in [
+                exe_dir.join("bin").join(&exe_name),
+                exe_dir.join("resources").join("bin").join(&exe_name),
+                exe_dir.join(&exe_name),
+            ] {
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+
     if let Ok(path_var) = std::env::var("PATH") {
         for dir in std::env::split_paths(&path_var) {
             let candidate = dir.join(&exe_name);

@@ -32,7 +32,10 @@ interface MediaCapturePanelProps {
 }
 
 export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelProps) {
-  const [mode, setMode] = useState<CaptureMode>("screen");
+  const supportsScreen =
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getDisplayMedia === "function";
+  const [mode, setMode] = useState<CaptureMode>(supportsScreen ? "screen" : "webcam");
   const [targetFps, setTargetFps] = useState<30 | 60>(60);
   const [recording, setRecording] = useState(false);
   const [paused, setPaused] = useState(false);

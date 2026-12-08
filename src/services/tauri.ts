@@ -149,6 +149,22 @@ export async function getFileThumbnail(
   }
 }
 
+export interface AndroidPdfBridgeApi {
+  getPageCount: (path: string) => number;
+  renderPageBase64: (
+    path: string,
+    page1Based: number,
+    maxDim: number,
+    format: string
+  ) => string;
+}
+
+export function getAndroidPdfBridge(): AndroidPdfBridgeApi | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { FormaAndroidPdf?: AndroidPdfBridgeApi };
+  return w.FormaAndroidPdf ?? null;
+}
+
 export async function getPdfPageThumbnail(
   path: string,
   page: number,
@@ -157,6 +173,18 @@ export async function getPdfPageThumbnail(
   if (!isTauriRuntime()) return null;
   const key = `${path}::p${page}::${maxDim}`;
   if (thumbnailCache.has(key)) return thumbnailCache.get(key) ?? null;
+  const androidBridge = getAndroidPdfBridge();
+  if (androidBridge) {
+    try {
+      const b64 = androidBridge.renderPageBase64(path, page, maxDim, "png");
+      const val = b64 || null;
+      thumbnailCache.set(key, val);
+      return val;
+    } catch {
+      thumbnailCache.set(key, null);
+      return null;
+    }
+  }
   try {
     const dataUrl = await invoke<string | null>("get_pdf_page_thumbnail", {
       path,

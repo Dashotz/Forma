@@ -4,6 +4,8 @@ import { ConversionStatus } from "../../components/ConversionStatus";
 import { FileDropzone } from "../../components/FileDropzone";
 import { FileList } from "../../components/FileList";
 import { DeveloperWorkspace } from "../developer/DeveloperWorkspace";
+import { MobileVideoStudio } from "../media/MobileVideoStudio";
+import { MobilePdfToImages } from "../pdf/MobilePdfToImages";
 import type {
   FileInfo,
   JobEvent,
@@ -74,6 +76,19 @@ export function ToolWorkspace({
         <DeveloperWorkspace tool={tool.id} />
       </div>
     );
+  }
+
+  if (capabilities.isMobile && tool.id === "pdf-to-images") {
+    return <MobilePdfToImages outputDir={outputDir} />;
+  }
+
+  if (
+    capabilities.isMobile &&
+    (tool.id === "video-edit" ||
+      tool.id === "video-frames" ||
+      tool.id === "video-extract-audio")
+  ) {
+    return <MobileVideoStudio tool={tool.id} outputDir={outputDir} />;
   }
 
   const isVisualTool =
