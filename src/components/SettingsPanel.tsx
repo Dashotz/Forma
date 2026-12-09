@@ -253,7 +253,7 @@ export function SettingsPanel({
 
       {/* Temporary files & Privacy */}
       <section className="rounded-lg border border-zinc-200/90 bg-white p-4 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Temporary Files & Privacy
@@ -282,7 +282,7 @@ export function SettingsPanel({
 
       {/* About & Diagnostics */}
       <section className="rounded-lg border border-zinc-200/90 bg-white p-4 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <ShieldCheck
               className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
@@ -293,7 +293,7 @@ export function SettingsPanel({
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={!diag}

@@ -429,6 +429,20 @@ export const TOOLS: ToolDefinition[] = [
     minFiles: 1,
     actionLabel: "Encrypt / Decrypt",
   },
+  {
+    id: "pdf-scanner",
+    name: "Document Scanner (PDF Scans)",
+    shortName: "Doc Scanner",
+    description:
+      "Turn camera photos or images into crisp multi-page PDFs with auto 4-corner perspective straightening and shadow-removal filters.",
+    category: "pdf",
+    acceptedExtensions: ALL_IMAGE_EXTS,
+    acceptedLabel: "Camera or image files",
+    allowMultiple: true,
+    minFiles: 0,
+    actionLabel: "Open Scanner",
+    clientOnly: true,
+  },
   ...DEV_TOOLS,
 ];
 

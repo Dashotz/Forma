@@ -609,7 +609,7 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
 name = "conversion-core"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "image",
  "lopdf",
@@ -621,7 +621,7 @@ dependencies = [
 
 [[package]]
 name = "conversion-files"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "aes-gcm",
  "conversion-core",
@@ -637,7 +637,7 @@ dependencies = [
 
 [[package]]
 name = "conversion-images"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "conversion-core",
  "image",
@@ -646,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "conversion-media"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "conversion-core",
  "conversion-images",
@@ -658,7 +658,7 @@ dependencies = [
 
 [[package]]
 name = "conversion-office"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "conversion-core",
  "conversion-pdf",
@@ -668,7 +668,7 @@ dependencies = [
 
 [[package]]
 name = "conversion-pdf"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "conversion-core",
  "conversion-images",
@@ -1312,7 +1312,7 @@ dependencies = [
 
 [[package]]
 name = "forma"
-version = "0.1.0"
+version = "1.1.0"
 dependencies = [
  "conversion-core",
  "conversion-files",

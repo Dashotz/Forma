@@ -22,3 +22,6 @@ desktop.ini
 
 # Bundled FFmpeg binaries for Full Edition Windows installer (downloaded at build time)
 src-tauri/resources/bin/
+
+# Versioned release bundles (Windows .exe, Android .apk, SHA256SUMS)
+releases/

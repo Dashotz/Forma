@@ -184,6 +184,7 @@ export function defaultOptionsFor(
     case "time-tools":
     case "pdf-power":
     case "pdf-sign-redact":
+    case "pdf-scanner":
     case "image-id-photo":
     case "subtitle-studio":
       return {};

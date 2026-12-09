@@ -10,6 +10,7 @@ import { FaviconStudio } from "../images/FaviconStudio";
 import { IdPhotoStudio } from "../images/IdPhotoStudio";
 import { MockupStudio } from "../images/MockupStudio";
 import { SubtitleStudio } from "../media/SubtitleStudio";
+import { DocumentScannerStudio } from "../pdf/DocumentScannerStudio";
 import { PdfPowerStudio } from "../pdf/PdfPowerStudio";
 import { PdfSignRedactStudio } from "../pdf/PdfSignRedactStudio";
 import { MarkdownStudio } from "../text/MarkdownStudio";
@@ -74,6 +75,8 @@ export function DeveloperWorkspace({ tool }: { tool: ToolId }) {
       return <PdfPowerStudio />;
     case "pdf-sign-redact":
       return <PdfSignRedactStudio />;
+    case "pdf-scanner":
+      return <DocumentScannerStudio />;
     default:
       return null;
   }

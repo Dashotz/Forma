@@ -38,9 +38,9 @@ function fakeFile(name: string, format: FileInfo["format"]): FileInfo {
   };
 }
 
-describe("Forma full-system integration suite (59 tools)", () => {
+describe("Forma full-system integration suite (60 tools)", () => {
   it("covers all 8 categories with valid themes, options, and non-empty metadata", () => {
-    expect(TOOLS.length).toBe(59);
+    expect(TOOLS.length).toBe(60);
     const seenCategories = new Set<ToolCategory>();
 
     for (const tool of TOOLS) {

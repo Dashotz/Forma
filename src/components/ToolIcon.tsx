@@ -182,6 +182,8 @@ export function ToolIcon({ tool, className = "h-4 w-4" }: ToolIconProps) {
       return <FileSearch {...props} />;
     case "pdf-sign-redact":
       return <PenTool {...props} />;
+    case "pdf-scanner":
+      return <ScanText {...props} />;
   }
 }
 

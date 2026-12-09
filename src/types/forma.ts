@@ -59,6 +59,7 @@ export type ToolId =
   | "time-tools"
   | "pdf-power"
   | "pdf-sign-redact"
+  | "pdf-scanner"
   | "image-id-photo"
   | "subtitle-studio";
 

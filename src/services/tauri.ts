@@ -34,7 +34,8 @@ export async function inspectFiles(
   paths: string[]
 ): Promise<Array<{ Ok?: FileInfo; Err?: string }>> {
   if (!isTauriRuntime()) return [];
-  return invoke("inspect_files", { paths });
+  const resolved = resolveAndroidPaths(paths);
+  return invoke("inspect_files", { paths: resolved });
 }
 
 export async function inspectAudio(
@@ -63,12 +64,24 @@ export async function saveCapturedMedia(
   stem: string,
   outputDir: string | null
 ): Promise<OutputArtifact> {
-  return invoke<OutputArtifact>("save_captured_media", {
+  const artifact = await invoke<OutputArtifact>("save_captured_media", {
     bytes: Array.from(bytes),
     ext,
     stem,
     outputDir,
   });
+  const bridge = getAndroidPdfBridge();
+  if (bridge?.exportToDownloads) {
+    try {
+      const exported = bridge.exportToDownloads(artifact.path, artifact.name);
+      if (exported) {
+        return { ...artifact, path: exported };
+      }
+    } catch {
+      // keep local artifact path if MediaStore export fails
+    }
+  }
+  return artifact;
 }
 
 export async function listFolderFiles(
@@ -83,7 +96,11 @@ export async function listFolderFiles(
 }
 
 export async function startJob(request: JobRequest): Promise<string> {
-  return invoke<string>("start_job", { request });
+  const resolvedRequest: JobRequest = {
+    ...request,
+    inputPaths: resolveAndroidPaths(request.inputPaths),
+  };
+  return invoke<string>("start_job", { request: resolvedRequest });
 }
 
 export async function cancelJob(jobId: string): Promise<boolean> {
@@ -150,6 +167,8 @@ export async function getFileThumbnail(
 }
 
 export interface AndroidPdfBridgeApi {
+  resolveContentUri?: (uriString: string) => string;
+  exportToDownloads?: (srcPath: string, displayName: string) => string;
   getPageCount: (path: string) => number;
   renderPageBase64: (
     path: string,
@@ -163,6 +182,23 @@ export function getAndroidPdfBridge(): AndroidPdfBridgeApi | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { FormaAndroidPdf?: AndroidPdfBridgeApi };
   return w.FormaAndroidPdf ?? null;
+}
+
+function resolveAndroidPath(path: string): string {
+  if (!path.startsWith("content://")) return path;
+  const bridge = getAndroidPdfBridge();
+  if (bridge?.resolveContentUri) {
+    try {
+      return bridge.resolveContentUri(path) || path;
+    } catch {
+      return path;
+    }
+  }
+  return path;
+}
+
+function resolveAndroidPaths(paths: string[]): string[] {
+  return paths.map(resolveAndroidPath);
 }
 
 export async function getPdfPageThumbnail(
@@ -216,7 +252,7 @@ export async function getPlatformCapabilities(): Promise<PlatformCapabilities> {
 export async function getDiagnostics(): Promise<DiagnosticsInfo> {
   if (!isTauriRuntime()) {
     return {
-      appVersion: "0.1.0",
+      appVersion: "1.1.0",
       os: "browser-preview",
       arch: "unknown",
       pdfEngine: "Preview mode",
@@ -242,7 +278,8 @@ export async function pickFiles(
         : undefined,
   });
   if (!selected) return [];
-  return Array.isArray(selected) ? selected : [selected];
+  const raw = Array.isArray(selected) ? selected : [selected];
+  return resolveAndroidPaths(raw);
 }
 
 export async function inspectZip(path: string): Promise<ZipArchiveSummary | null> {
@@ -346,7 +383,25 @@ export async function listenJobEvents(
   handler: (event: JobEvent) => void
 ): Promise<UnlistenFn> {
   if (!isTauriRuntime()) return () => {};
-  return listen<JobEvent>("forma://job-event", (ev) => handler(ev.payload));
+  return listen<JobEvent>("forma://job-event", (ev) => {
+    const payload = ev.payload;
+    if (payload.state === "completed" && payload.result?.outputs?.length) {
+      const bridge = getAndroidPdfBridge();
+      if (bridge?.exportToDownloads) {
+        for (const out of payload.result.outputs) {
+          try {
+            const exported = bridge.exportToDownloads(out.path, out.name);
+            if (exported) {
+              out.path = exported;
+            }
+          } catch {
+            // keep local output path if MediaStore export fails
+          }
+        }
+      }
+    }
+    handler(payload);
+  });
 }
 
 export async function listenLaunchContext(
