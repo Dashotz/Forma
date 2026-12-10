@@ -1,6 +1,7 @@
 import { CheckCircle2, FileImage, Upload } from "lucide-react";
 import { useState } from "react";
 import {
+  formatFriendlyFileError,
   getAndroidPdfBridge,
   pickFiles,
   saveCapturedMedia,
@@ -37,6 +38,10 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
     const picked = await pickFiles(["pdf"], false);
     const p = picked[0];
     if (!p) return;
+    if (p.startsWith("ERROR:") || p.startsWith("content://")) {
+      setError(formatFriendlyFileError(p));
+      return;
+    }
     const bridge = getAndroidPdfBridge();
     if (!bridge) {
       setError("Native Android PDF renderer unavailable on this device.");

@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
-pub const MAX_FILE_SIZE_BYTES: u64 = 500 * 1024 * 1024; // 500 MB safety cap
+pub const MAX_FILE_SIZE_BYTES: u64 = 1024 * 1024 * 1024; // 1 GB safety cap
 pub const MAX_IMAGE_DIMENSION: u32 = 25_000;
 pub const MAX_PDF_PAGES: u32 = 5_000;
 
@@ -140,7 +140,7 @@ pub fn inspect_file(path: &Path) -> ConversionResult<FileInfo> {
     }
     if size_bytes > MAX_FILE_SIZE_BYTES {
         return Err(ConversionError::LimitExceeded(format!(
-            "'{}' is {:.1} MB, which exceeds the 500 MB safety limit.",
+            "File size must be 1 GB or less ('{}' is {:.1} MB).",
             name,
             size_bytes as f64 / (1024.0 * 1024.0)
         )));

@@ -20,6 +20,24 @@ import type {
   ZipArchiveSummary,
 } from "../types/forma";
 import { TOOLS } from "../types/forma";
+import {
+  formatFriendlyFileError,
+  getAndroidPdfBridge,
+  notifyFileImport,
+  resolveAndroidPath,
+  resolveAndroidPaths,
+  subscribeFileImport,
+  type AndroidPdfBridgeApi,
+} from "./androidBridge";
+
+export {
+  formatFriendlyFileError,
+  getAndroidPdfBridge,
+  resolveAndroidPath,
+  resolveAndroidPaths,
+  subscribeFileImport,
+  type AndroidPdfBridgeApi,
+};
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -35,7 +53,34 @@ export async function inspectFiles(
 ): Promise<Array<{ Ok?: FileInfo; Err?: string }>> {
   if (!isTauriRuntime()) return [];
   const resolved = resolveAndroidPaths(paths);
-  return invoke("inspect_files", { paths: resolved });
+  const results: Array<{ Ok?: FileInfo; Err?: string }> = new Array(resolved.length);
+  const validIndices: number[] = [];
+  const validPaths: string[] = [];
+
+  resolved.forEach((p, idx) => {
+    if (p.startsWith("ERROR:") || p.startsWith("content://")) {
+      results[idx] = { Err: formatFriendlyFileError(p) };
+    } else {
+      validIndices.push(idx);
+      validPaths.push(p);
+    }
+  });
+
+  if (validPaths.length > 0) {
+    const inspected = await invoke<Array<{ Ok?: FileInfo; Err?: string }>>(
+      "inspect_files",
+      { paths: validPaths }
+    );
+    validIndices.forEach((origIdx, i) => {
+      const entry = inspected[i];
+      if (entry?.Err) {
+        results[origIdx] = { Err: formatFriendlyFileError(entry.Err) };
+      } else {
+        results[origIdx] = entry ?? { Err: "Could not read selected file." };
+      }
+    });
+  }
+  return results;
 }
 
 export async function inspectAudio(
@@ -166,41 +211,6 @@ export async function getFileThumbnail(
   }
 }
 
-export interface AndroidPdfBridgeApi {
-  resolveContentUri?: (uriString: string) => string;
-  exportToDownloads?: (srcPath: string, displayName: string) => string;
-  getPageCount: (path: string) => number;
-  renderPageBase64: (
-    path: string,
-    page1Based: number,
-    maxDim: number,
-    format: string
-  ) => string;
-}
-
-export function getAndroidPdfBridge(): AndroidPdfBridgeApi | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { FormaAndroidPdf?: AndroidPdfBridgeApi };
-  return w.FormaAndroidPdf ?? null;
-}
-
-function resolveAndroidPath(path: string): string {
-  if (!path.startsWith("content://")) return path;
-  const bridge = getAndroidPdfBridge();
-  if (bridge?.resolveContentUri) {
-    try {
-      return bridge.resolveContentUri(path) || path;
-    } catch {
-      return path;
-    }
-  }
-  return path;
-}
-
-function resolveAndroidPaths(paths: string[]): string[] {
-  return paths.map(resolveAndroidPath);
-}
-
 export async function getPdfPageThumbnail(
   path: string,
   page: number,
@@ -279,7 +289,20 @@ export async function pickFiles(
   });
   if (!selected) return [];
   const raw = Array.isArray(selected) ? selected : [selected];
-  return resolveAndroidPaths(raw);
+  const hasContentUri = raw.some((p) => p.startsWith("content://"));
+  if (hasContentUri) {
+    notifyFileImport(
+      true,
+      raw.length > 1 ? `Importing ${raw.length} files...` : "Importing file from device..."
+    );
+    // Yield a frame so the loading overlay renders before synchronous ContentResolver streaming
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  try {
+    return resolveAndroidPaths(raw);
+  } finally {
+    if (hasContentUri) notifyFileImport(false);
+  }
 }
 
 export async function inspectZip(path: string): Promise<ZipArchiveSummary | null> {

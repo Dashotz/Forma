@@ -3,6 +3,7 @@ import { AppHeader } from "./components/AppHeader";
 import { AppSidebar } from "./components/AppSidebar";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConfirmationDialog } from "./components/ConfirmationDialog";
+import { FileImportOverlay } from "./components/FileImportOverlay";
 import { OutputPreviewModal } from "./components/OutputPreviewModal";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { HomeGrid } from "./features/home/HomeGrid";
@@ -473,6 +474,7 @@ export function App() {
       />
 
       <FirstRunEulaGate />
+      <FileImportOverlay />
     </div>
   );
 }

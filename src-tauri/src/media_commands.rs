@@ -4,7 +4,7 @@ use conversion_core::{
 use conversion_media::{FfmpegStatus, VideoSummary};
 use std::path::PathBuf;
 
-const MAX_CAPTURE_BYTES: usize = 250 * 1024 * 1024; // 250 MB safety cap
+const MAX_CAPTURE_BYTES: usize = 1024 * 1024 * 1024; // 1 GB safety cap
 
 #[tauri::command]
 pub fn get_ffmpeg_status() -> FfmpegStatus {
@@ -32,7 +32,7 @@ pub async fn save_captured_media(
         return Err("Captured media is empty.".to_string());
     }
     if bytes.len() > MAX_CAPTURE_BYTES {
-        return Err("Captured media exceeds the 250 MB safety limit.".to_string());
+        return Err("File size must be 1 GB or less.".to_string());
     }
     let clean_ext = ext.trim().trim_start_matches('.').to_ascii_lowercase();
     if !matches!(clean_ext.as_str(), "webm" | "png" | "jpg" | "wav") {
