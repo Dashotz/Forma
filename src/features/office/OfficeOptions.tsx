@@ -1,3 +1,4 @@
+import { getAndroidPdfBridge } from "../../services/tauri";
 import type { JobOptions, ToolId } from "../../types/forma";
 
 interface OfficeOptionsProps {
@@ -15,43 +16,52 @@ export function OfficeOptions({
   pillClass,
   update,
 }: OfficeOptionsProps) {
+  const isAndroid = Boolean(getAndroidPdfBridge());
+
   if (tool === "office-to-pdf") {
     return (
       <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Converts Word, Excel, and PowerPoint files to PDF locally using your
-        installed Microsoft Office or LibreOffice engine—no files are uploaded.
+        {isAndroid
+          ? "Converts Word (.docx), Excel (.xlsx), and PowerPoint (.pptx) files to PDF 100% offline using Forma's built-in Rust converter."
+          : "Converts Word, Excel, and PowerPoint files to PDF locally using your installed Microsoft Office or LibreOffice engine (with a built-in offline fallback)—no files are uploaded."}
       </p>
     );
   }
 
   if (tool === "pdf-to-word") {
-    const mode = options.pdfToWordMode ?? "editable";
+    const mode = isAndroid ? "editable" : (options.pdfToWordMode ?? "editable");
     return (
       <div className="space-y-3">
-        <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-            Layout Mode
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => update({ pdfToWordMode: "editable" })}
-              className={pillClass(mode === "editable")}
-            >
-              Editable Reflow (Word)
-            </button>
-            <button
-              type="button"
-              onClick={() => update({ pdfToWordMode: "exact" })}
-              className={pillClass(mode === "exact")}
-            >
-              Exact Visual Layout (Zero Overlap Shift)
-            </button>
+        {!isAndroid && (
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Layout Mode
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => update({ pdfToWordMode: "editable" })}
+                className={pillClass(mode === "editable")}
+              >
+                Editable Reflow (Word)
+              </button>
+              <button
+                type="button"
+                onClick={() => update({ pdfToWordMode: "exact" })}
+                className={pillClass(mode === "exact")}
+              >
+                Exact Visual Layout (Zero Overlap Shift)
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="rounded-md border border-amber-200/80 bg-amber-50/70 p-2.5 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-          {mode === "exact" ? (
+          {isAndroid ? (
+            <>
+              <strong>Offline Word Export:</strong> Extracts text from your PDF into an editable Word (<code>.docx</code>) file 100% offline on your device.
+            </>
+          ) : mode === "exact" ? (
             <>
               <strong>Exact Visual Layout:</strong> Renders each PDF page at 200
               DPI and embeds it full-bleed inside Word (.docx)—ideal for

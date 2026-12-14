@@ -20,7 +20,7 @@ Use only these verified numbers and strings. Never invent stats, user counts, or
 | **Windows Lite Build** | `Forma_1.2.0_x64-setup.exe` — **4.57 MiB** — Windows 10 / 11 (64-bit, minimal footprint; auto-detects local FFmpeg/Office) |
 | **Windows Lite SHA-256** | `8b89aad0640052ef4df5e244ea6dce2a50eb000a87a7c3c336ef5632de3a1fa5` |
 | **Android Build (Universal, Signed)** | `Forma_1.2.0_android.apk` — **80.10 MiB** — Android 7.0+ (v2/v3 signed, native PDF/Video/Screen Recorder, 1 GB file import, auto-saves to `Downloads/Forma/`) |
-| **Android SHA-256** | `4ea77c7fd2ccffd24c62b2c0ba51dac2fe2a5c06d17cac19d8ec73c1d2b11066` |
+| **Android SHA-256** | `9efe7bb8ef208349983366bc321c1b57dbb3374cbd4eb0485859a42982e9db2b` |
 
 ### Tool Inventory (60 Tools across 8 Categories)
 1. **PDF (16):** Document Scanner Studio (4-corner perspective warp, shadow-removal filters, 1-tap Compare Original for thermal receipts, multi-page PDF/JPEG, local folders & JSON Backup/Restore), Merge, Split (draggable page-range markers), Rotate (live preview + draggable page range), Organize, Compress, Watermark Text & Photo/Logo (live preview + draggable page range), Page Numbers (live preview + draggable page range), OCR Scanned PDF (300 DPI + draggable page range), Protect (AES-256), Unlock, PDF to Images (draggable page range), Images to PDF, Markdown to PDF, PDF Power Studio (Watermark Remover, Inspect, Strip Metadata, Bates, 2-Up/4-Up, Visual Diff, Strip Office Metadata), PDF Sign & Redact Studio (touch + mouse).

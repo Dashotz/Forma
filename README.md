@@ -111,7 +111,7 @@ Because Forma is an independent, free build without a paid Authenticode certific
 | --- | --- | --- | --- |
 | **Windows 1-Click Full (Recommended)** | `Forma_1.2.0_x64-full-setup.exe` | 61.02 MiB | `8b386d9da1626e863b848e11c8bd1abd6911c99e48fd5fe95a837b271b049efa` |
 | **Windows Lite** | `Forma_1.2.0_x64-setup.exe` | 4.57 MiB | `8b89aad0640052ef4df5e244ea6dce2a50eb000a87a7c3c336ef5632de3a1fa5` |
-| **Android (Universal, Signed v2/v3)** | `Forma_1.2.0_android.apk` | 80.10 MiB | `4ea77c7fd2ccffd24c62b2c0ba51dac2fe2a5c06d17cac19d8ec73c1d2b11066` |
+| **Android (Universal, Signed v2/v3)** | `Forma_1.2.0_android.apk` | 80.10 MiB | `9efe7bb8ef208349983366bc321c1b57dbb3374cbd4eb0485859a42982e9db2b` |
 
 ---
 

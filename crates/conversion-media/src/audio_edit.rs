@@ -23,10 +23,17 @@ fn transcode_wav_if_needed(
         _ => return Ok((temp_wav.to_path_buf(), "wav")),
     };
     let ffmpeg = find_ffmpeg().ok_or_else(|| {
-        ConversionError::EngineError(format!(
-            "Saving as {} requires local FFmpeg (`winget install Gyan.FFmpeg`). Select WAV for zero-dependency offline export.",
+        #[cfg(target_os = "android")]
+        let msg = format!(
+            "Saving as {} is only available on Desktop. Select WAV for 100% offline export on Android.",
             ext.to_uppercase()
-        ))
+        );
+        #[cfg(not(target_os = "android"))]
+        let msg = format!(
+            "Saving as {} requires local FFmpeg (or Forma Full Edition). Select WAV for zero-dependency offline export.",
+            ext.to_uppercase()
+        );
+        ConversionError::EngineError(msg)
     })?;
     let out = workspace.file_path(&format!("out.{ext}"));
     let mut args = vec![

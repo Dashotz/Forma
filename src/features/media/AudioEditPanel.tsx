@@ -1,6 +1,6 @@
 import { Loader2, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { inspectAudio, readAudioPreviewDataUrl } from "../../services/tauri";
+import { getAndroidPdfBridge, inspectAudio, readAudioPreviewDataUrl } from "../../services/tauri";
 import {
   formatBytes,
   type AudioSummary,
@@ -28,6 +28,8 @@ export function AudioEditPanel({
   pillClass,
   update,
 }: AudioEditPanelProps) {
+  const isAndroid = Boolean(getAndroidPdfBridge());
+  const availableFormats = isAndroid ? (["wav"] as const) : AUDIO_FORMATS;
   const media = options.media ?? {};
   const patchMedia = (next: Partial<MediaOptions>) =>
     update({ media: { ...media, ...next } });
@@ -182,21 +184,27 @@ export function AudioEditPanel({
             Output format
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {AUDIO_FORMATS.map((fmt) => (
+            {availableFormats.map((fmt) => (
               <button
                 key={fmt}
                 type="button"
                 onClick={() => patchMedia({ audioOutputFormat: fmt })}
-                className={pillClass(outFmt === fmt)}
+                className={pillClass((isAndroid ? "wav" : outFmt) === fmt)}
               >
                 {fmt.toUpperCase()}
               </button>
             ))}
           </div>
-          {outFmt !== "wav" && (
+          {isAndroid ? (
             <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              {outFmt.toUpperCase()} encoding uses local FFmpeg when installed (WAV works with zero dependencies).
+              Android exports lossless WAV 100% offline.
             </p>
+          ) : (
+            outFmt !== "wav" && (
+              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                {outFmt.toUpperCase()} encoding uses local FFmpeg when installed (WAV works with zero dependencies).
+              </p>
+            )
           )}
         </div>
 
@@ -377,21 +385,27 @@ export function AudioEditPanel({
             Output format
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {AUDIO_FORMATS.map((fmt) => (
+            {availableFormats.map((fmt) => (
               <button
                 key={fmt}
                 type="button"
                 onClick={() => patchMedia({ audioOutputFormat: fmt })}
-                className={pillClass(outFmt === fmt)}
+                className={pillClass((isAndroid ? "wav" : outFmt) === fmt)}
               >
                 {fmt.toUpperCase()}
               </button>
             ))}
           </div>
-          {outFmt !== "wav" && (
+          {isAndroid ? (
             <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              {outFmt.toUpperCase()} output uses local FFmpeg when installed (WAV works with zero dependencies).
+              Android exports lossless WAV 100% offline.
             </p>
+          ) : (
+            outFmt !== "wav" && (
+              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                {outFmt.toUpperCase()} output uses local FFmpeg when installed (WAV works with zero dependencies).
+              </p>
+            )
           )}
         </div>
 

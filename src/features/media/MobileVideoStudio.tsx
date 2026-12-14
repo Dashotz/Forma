@@ -188,9 +188,16 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
         const vStream = (v as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream();
         vStream.getAudioTracks().forEach((t) => stream.addTrack(t));
       }
-      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
-        ? "video/webm;codecs=vp8"
-        : "video/webm";
+      const mp4Mime = [
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4",
+      ].find((m) => MediaRecorder.isTypeSupported(m));
+      const mime =
+        mp4Mime ??
+        (MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
+          ? "video/webm;codecs=vp8"
+          : "video/webm");
+      const outExt = mp4Mime ? "mp4" : "webm";
       const rec = new MediaRecorder(stream, {
         mimeType: mime,
         videoBitsPerSecond: Math.round(qualityMbps * 1_000_000),
@@ -199,14 +206,24 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
       rec.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
 
       const clipEnd = endSec > startSec ? endSec : duration;
-      v.currentTime = startSec;
       v.playbackRate = speed;
       v.muted = muted;
 
-      await new Promise<void>((res) => {
-        const onSeek = () => { v.removeEventListener("seeked", onSeek); res(); };
-        v.addEventListener("seeked", onSeek);
-      });
+      if (Math.abs(v.currentTime - startSec) >= 0.05) {
+        v.currentTime = startSec;
+        await new Promise<void>((res) => {
+          const timer = window.setTimeout(() => {
+            v.removeEventListener("seeked", onSeek);
+            res();
+          }, 1500);
+          const onSeek = () => {
+            window.clearTimeout(timer);
+            v.removeEventListener("seeked", onSeek);
+            res();
+          };
+          v.addEventListener("seeked", onSeek);
+        });
+      }
 
       const done = new Promise<void>((res) => { rec.onstop = () => res(); });
       rec.start(250);
@@ -234,8 +251,8 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
       await done;
       cancelAnimationFrame(raf);
       setProgress(100);
-      const outBlob = new Blob(chunks, { type: "video/webm" });
-      await saveBytes(new Uint8Array(await outBlob.arrayBuffer()), "webm", "_edited");
+      const outBlob = new Blob(chunks, { type: mime });
+      await saveBytes(new Uint8Array(await outBlob.arrayBuffer()), outExt, "_edited");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Mobile video conversion failed.");
     } finally {

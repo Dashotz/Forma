@@ -2,6 +2,7 @@ import { FileDiff, FileSearch, FileText, Grid2x2, Hash, ShieldOff } from "lucide
 import { useState } from "react";
 import {
   batesNumberPdf,
+  getAndroidPdfBridge,
   inspectPdfAdvanced,
   nupPdf,
   openOutputFile,
@@ -251,24 +252,28 @@ export function PdfPowerStudio() {
                 <FileText className="h-3.5 w-3.5" />
                 Extract Plain Text (.txt)
               </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void runAction(() => nupPdf(pdfPath, 2))}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-              >
-                <Grid2x2 className="h-3.5 w-3.5" />
-                2-Up Print Sheet
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void runAction(() => nupPdf(pdfPath, 4))}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-              >
-                <Grid2x2 className="h-3.5 w-3.5" />
-                4-Up Print Sheet
-              </button>
+              {!getAndroidPdfBridge() && (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void runAction(() => nupPdf(pdfPath, 2))}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  >
+                    <Grid2x2 className="h-3.5 w-3.5" />
+                    2-Up Print Sheet
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void runAction(() => nupPdf(pdfPath, 4))}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  >
+                    <Grid2x2 className="h-3.5 w-3.5" />
+                    4-Up Print Sheet
+                  </button>
+                </>
+              )}
             </div>
 
             <div className="border-t border-zinc-200 pt-3 flex flex-wrap items-end gap-2 text-xs dark:border-zinc-800">
