@@ -1,30 +1,34 @@
 # Forma
 
-A lightweight (**~4.53 MiB** Windows installer), local-first, privacy-focused desktop & Android utility workbench built with **Tauri 2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS**—engineered to run **100% offline** with zero cloud uploads and zero telemetry.
+A lightweight (**4.57 MiB** Windows Lite installer, **61.02 MiB** 1-click Full Edition with FFmpeg bundled, and **80.10 MiB** universal signed Android APK), local-first, privacy-focused desktop & Android utility workbench built with **Tauri 2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS**—engineered to run **100% offline** with zero cloud uploads and zero telemetry.
+
+- **Website:** https://www.localforma.com/
+- **Releases (`v1.2.0`):** https://github.com/Dashotz/forma-releases/releases/tag/v1.2.0
 
 ---
 
-## 59 Offline Tools across 8 Categories
+## 60 Offline Tools across 8 Categories
 
-### PDF Tools (15)
-- **Merge PDF** — Combine multiple PDFs in custom order while preserving page sizes.
-- **Split PDF** — Extract every page individually or split by custom ranges (`1-3, 5, 7-9`).
-- **Rotate PDF** — Rotate all or selected pages clockwise by `90°`, `180°`, or `270°` (respecting inherited `/Rotate`).
+### PDF Tools (16)
+- **Document Scanner Studio** — Snap or import receipts, notes, IDs, or book pages with automatic 4-corner perspective straightening, shadow-removal filters (`Document`, `Clear Color`, `B&W`, `Grayscale`, `Original`), 1-tap **Compare Original** for faded thermal paper, multi-page PDF/JPEG export, and a local folder library with JSON Backup & Restore.
+- **Merge PDF** — Combine multiple PDFs in custom order while preserving inherited `/Resources`, `/MediaBox`, and page versions across large batches.
+- **Split PDF** — Extract every page individually or split by draggable page-range markers or custom ranges (`1-3, 5, 7-9`).
+- **Rotate PDF** — Rotate all or selected pages (draggable page range) clockwise by `90°`, `180°`, or `270°` with live preview and inherited `/Rotate` support.
 - **Organize PDF** — Visual page-thumbnail grid to drag-and-drop reorder, rotate individual pages (`+90°`), or remove unwanted pages.
 - **Compress PDF** — Lossless stream/object pruning (`Low`) or smart JPEG re-encoding (`Medium` / `High`) while safely preserving transparency masks and CMYK print profiles.
-- **Watermark PDF** — Stamp semi-transparent **Text** or **Photo / Logo** (with PNG alpha transparency) watermarks (`Center`, `Top Right`, `Bottom Center`) with opacity, size, page ranges, and full `/Rotate` + `/CropBox` coordinate accuracy.
-- **Page Numbers** — Footer/header numbering (`Page 1 of N`, `1 / N`, `1`) with custom start index, page ranges, and rotated-page support.
+- **Watermark PDF** — Stamp semi-transparent **Text** or **Photo / Logo** (with PNG alpha transparency) watermarks (`Center`, `Top Right`, `Bottom Center`) with live preview, opacity, size, draggable page ranges, and full `/Rotate` + `/CropBox` coordinate accuracy.
+- **Page Numbers** — Footer/header numbering (`Page 1 of N`, `1 / N`, `1`) with live preview, custom start index, draggable page ranges, and rotated-page support.
 - **OCR Scanned PDF** — Make scanned PDFs searchable (`3 Tr` invisible text layer) or extract plain `.txt` offline at **300 DPI** with automatic **colored watermark/seal suppression & dark-ink sharpening** using Windows' built-in `Windows.Media.Ocr` engine.
 - **Protect PDF** — Encrypt PDF documents locally with AES-256 password protection.
 - **Unlock PDF** — Remove password protection from encrypted PDFs using your password.
-- **PDF to Images** — Export pages to PNG, JPEG, or WebP at `96` / `150` / `300` DPI using the native OS PDF renderer (`Windows.Data.Pdf` on Windows; `PDFKit` adapter ready for iOS).
+- **PDF to Images** — Export pages to PNG, JPEG, or WebP at `96` / `150` / `300` DPI using the native OS PDF renderer (`Windows.Data.Pdf` on Windows; native `android.graphics.pdf.PdfRenderer` on Android; `PDFKit` adapter ready for iOS).
 - **Images to PDF** — Combine images into a multi-page PDF with A4 / Letter / Fit sizing, orientation, and margins.
 - **Markdown to PDF** — Convert `.md`, `.markdown`, and `.txt` files into clean, paginated A4/Letter PDFs with headings, lists, blockquotes, horizontal rules, and shaded code blocks.
-- **PDF Power Studio** — Inspect embedded fonts/objects/metadata, strip PDF metadata, extract plain `.txt`, stamp **Bates numbers**, generate **2-Up / 4-Up Print Sheets**, visually **Compare 2 PDFs** (Red Diff Overlay & Side-by-Side), and **Strip Office Metadata** (`.docx`/`.xlsx`/`.pptx`).
-- **PDF Sign & Redact Studio** — Draw handwritten signatures (**Blue**, **Black**, **Red** ink) or permanent blackout redaction boxes (with live drag preview) across multiple pages and **Save Multi-Page PDF** (keeping untouched pages 100% vector-intact) or flattened PNG.
+- **PDF Power Studio** — **Remove PDF Watermarks** (pure Rust, preserves selectable vector text), inspect embedded fonts/objects/metadata, strip PDF metadata, extract plain `.txt`, stamp **Bates numbers**, generate **2-Up / 4-Up Print Sheets**, visually **Compare 2 PDFs** (Red Diff Overlay & Side-by-Side), and **Strip Office Metadata** (`.docx`/`.xlsx`/`.pptx`).
+- **PDF Sign & Redact Studio** — Touch- and mouse-friendly handwritten signatures (**Blue**, **Black**, **Red** ink) or permanent blackout redaction boxes (with live drag preview) across multiple pages and **Save Multi-Page PDF** (keeping untouched pages 100% vector-intact) or flattened PNG.
 
 ### Office Conversions (5)
-- **Office to PDF** — Convert `.docx`, `.doc`, `.xlsx`, `.xls`, `.pptx`, and `.ppt` to PDF locally via installed **Microsoft Office** or **LibreOffice headless**.
+- **Office to PDF** — Convert `.docx`, `.doc`, `.xlsx`, `.xls`, `.pptx`, and `.ppt` to PDF locally via installed **Microsoft Office** or **LibreOffice headless**, with a **built-in pure-Rust offline fallback** when neither is installed (also works on Android).
 - **PDF to Word (`.docx`)** — Two local modes: **Editable Reflow (Word)** (automatically detects scanned image-only PDFs and cleans colored watermarks at 300 DPI before Word OCR, while preserving shapes/tables on digital PDFs) and **Exact Visual Layout** (pixel-exact 1:1 per-page dimensions with zero text/seal overlap shift).
 - **PDF to Excel (`.xlsx`)** — Bridges Word's reflowed tables via Filtered HTML directly into Excel (preserving merged cells `colspan`/`rowspan`, shading colors, font colors, and borders), plus an **Instant Coordinate Grid** (pure-Rust `(X, Y)` extractor for borderless tables).
 - **PDF to PowerPoint (`.pptx`)** — Renders PDF pages into pixel-exact PowerPoint slides (`150` / `200` / `300` DPI) matching the original PDF's exact aspect ratio, with an option to **merge 2+ PDFs into 1 `.pptx` deck**.
@@ -35,7 +39,7 @@ A lightweight (**~4.53 MiB** Windows installer), local-first, privacy-focused de
 - **Resize Images** — High-quality Lanczos3 resizing with an interactive 4-side/corner draggable preview canvas or exact pixel inputs — **preserves animated GIF frames and timing**.
 - **Image Studio (Crop & Filters)** — Crop to social/aspect ratios (`1:1`, `4:5`, `16:9`, `9:16`), rotate (`90°`/`180°`/`270°`), flip, apply filters (Grayscale, Invert, Brightness, Contrast, Blur), and automatically strip EXIF/GPS metadata.
 - **Screenshot Mockup Studio** — Wrap screenshots (file upload or **`Ctrl+V` clipboard paste**) in macOS, Windows, Browser, or Phone frames with gradient backdrops, padding, and corner radius up to 4K.
-- **Creative Image Studio** — Instant 60 FPS **Background Removal & Signature Ink Lift**, **Meme Maker**, **Text or Photo/Logo Watermark** (with opacity, size, and position), **Pixelate Redact** (live drag preview), **Before / After split slider**, `Ctrl+V` paste, and full-res PNG export.
+- **Creative Image Studio** — Instant 60 FPS **Magic Eraser** (touch/mouse brush inpainting to remove stamps/marks), **Background Removal & Signature Ink Lift**, **Meme Maker**, **Text or Photo/Logo Watermark** (with opacity, size, and position), **Pixelate Redact** (touch + mouse live drag preview), **Before / After split slider**, `Ctrl+V` paste, and full-res PNG export.
 - **Favicon & App Icon Studio** — Generate crisp `16×16`, `32×32`, `180×180`, `192×192`, and `512×512` PNG icons (individual or **Save All 5 Sizes**) with live browser-tab & mobile-icon previews, padding, shape selector, and HTML `<link>` snippet.
 - **ID & Passport Photo Maker** — Create **2×2 in**, **1×1 in**, **Passport (35×45 mm)**, and **Visa (50×50 mm)** photos (`Ctrl+V` paste, zoom/pan, background swatches) and export as a **Single 300 DPI PNG** or a **Printable 4R (4×6 in) Cut Sheet**.
 
@@ -43,13 +47,13 @@ A lightweight (**~4.53 MiB** Windows installer), local-first, privacy-focused de
 - **GIF Maker** — Combine an image sequence into an animated `.gif` with aspect-preserving framing, custom FPS, max width, and loop count (100% pure Rust).
 - **GIF Frame Extractor** — Unpack animated GIFs into individual PNG, JPEG, or WebP frames (100% pure Rust).
 - **Audio Generator Suite** — Synthesize and live-preview Tone, Noise (White/Pink/Brown), Frequency Sweep, Binaural Beats, DTMF Keypad Tones, and Metronome clicks to `.wav`.
-- **Audio Editor & Inspector** — Built-in **Play Preview**, live codec/sample-rate/channel inspection & waveform canvas (`symphonia`), plus Trim, Volume/Gain, Peak Normalize, Fade In/Out, Speed/Pitch, Reverse, Silence Removal, Mono/Stereo routing, and export as **WAV, MP3, FLAC, OGG, or M4A**.
+- **Audio Editor & Inspector** — Built-in **Play Preview**, live codec/sample-rate/channel inspection & **draggable waveform trim markers** (`symphonia`), plus Volume/Gain, Peak Normalize, Fade In/Out, Speed/Pitch, Reverse, Silence Removal, Mono/Stereo routing, and export as **WAV, MP3, FLAC, OGG, or M4A**.
 - **Audio to WAV** — Convert MP3, FLAC, OGG, M4A/AAC, AIFF, and WAV to uncompressed 16-bit PCM `.wav` with optional resampling.
 - **Audio Joiner** — Concatenate multiple audio tracks with configurable silence gaps or smooth crossfades and save as **WAV, MP3, FLAC, OGG, or M4A**.
-- **Video Studio** — Trim, Crop (`1:1`, `9:16`, `4:5`, `16:9`), Resize, Rotate/Flip, Speed, Mute, Compress (CRF or **Target MB** for Discord/Email), and convert to MP4, WebM, or GIF *(auto-detects user-installed FFmpeg across PATH, WinGet, Scoop, and Chocolatey; never bundled)*.
-- **Video Frames & Thumbnails** — Extract a single frame, interval frame snapshots, or a contact-sheet thumbnail grid *(uses local FFmpeg)*.
-- **Extract Audio from Video** — Rip audio tracks from MP4, MKV, WebM, MOV, AVI, or FLV to `.wav` *(uses local FFmpeg)*.
-- **Record & Capture Studio** — Stable **60 FPS / 30 FPS Screen Recorder** (with mid-record **Switch Screen**, **Pause / Resume**, **Mic + System Audio mix**, and 4-corner **Camera PiP**), plus Webcam Recorder, Voice Recorder, and 3-second countdown Webcam Photo.
+- **Video Studio** — **Draggable timeline trim markers**, Crop (`1:1`, `9:16`, `4:5`, `16:9`), Resize, Rotate/Flip, Speed, Mute, Compress (CRF or **Target MB** for Discord/Email), and convert to MP4, WebM, or GIF *(bundled FFmpeg in Windows Full Edition; auto-detects local FFmpeg in Lite; native offline video engine on Android)*.
+- **Video Frames & Thumbnails** — **Draggable timestamp scrubber** for single frames, interval frame snapshots, or a contact-sheet thumbnail grid *(works offline on Windows & Android)*.
+- **Extract Audio from Video** — Rip audio tracks (with optional draggable timeline trim) from MP4, MKV, WebM, MOV, AVI, or FLV to `.wav` *(works offline on Windows & Android)*.
+- **Record & Capture Studio** — **60 FPS / 30 FPS Screen Recorder** (Desktop: mid-record Switch Screen, Pause/Resume, Mic + System Audio mix, 4-corner Camera Overlay; Android: native `MediaProjection` H.264/VP8 Screen Recorder with silent/mic modes and notification Stop auto-save), plus Webcam/Camera Recorder, Voice Recorder (exact-duration `.wav`/`.webm`/`.m4a`), 3-second countdown Photo (`.png`/`.jpg`/`.webp`), **Preview before Save**, and **Save-as format picker**.
 - **Subtitle Studio (`.srt` / `.vtt`)** — Convert **SRT ↔ WebVTT ↔ Plain Transcript** and shift out-of-sync subtitle timestamps by `±` seconds locally.
 
 ### Files & Archives (4)
@@ -83,24 +87,31 @@ A lightweight (**~4.53 MiB** Windows installer), local-first, privacy-focused de
 
 ---
 
-## Desktop Experience & Productivity
+## Desktop & Android Experience
 - **Universal Drop & Pinned Favorites** — Drop any file onto the Home screen to jump straight to recommended tools, and pin your most-used tools to the top.
-- **Command Palette (`Ctrl+K`)** — Instant fuzzy search across all 59 tools, extensions, and theme/settings actions.
+- **Command Palette (`Ctrl+K`)** — Instant fuzzy search across all 60 tools, extensions, and theme/settings actions.
 - **Keyboard Shortcuts** — `Ctrl+K` (Command Palette), `Ctrl+O` (Browse files), `Ctrl+Enter` (Run conversion), `Ctrl+V` (Paste clipboard images in studios), `Esc` (Close modal / Back).
 - **Batch Folder Import** — Multi-file tools include **Add entire folder** to scan and queue up to 100 matching files in one click.
-- **In-App Output Preview Lightbox** — Preview generated PDFs and images full-size inside Forma with keyboard `←`/`→` multi-page navigation.
+- **In-App Output Preview Lightbox** — Preview generated PDFs and images full-size inside Forma on both Windows and Android (with keyboard `←`/`→` navigation on desktop and document-only pinch-to-zoom on mobile).
 - **Windows Explorer Right-Click Menu & Single-Instance Reuse** — Registered under `HKCU` on install (no admin rights required), cleanly removed on uninstall, and toggleable in **Settings**.
+- **Native Android Integration** — Handles up to **1 GB** files via `ContentResolver` (local Downloads, SD card, Google Drive) with an import progress loader, auto-saves to `Downloads/Forma/`, supports native Open/Share & Open Folder, and asks before exiting on Back press.
 
 ---
 
-## Windows SmartScreen Notice & Verification
-Because Forma is an independent, free desktop build without a paid Authenticode certificate, Windows Defender SmartScreen may display *"Windows protected your PC"* or *"Unknown publisher"* on first launch:
+## Downloads, SmartScreen Notice & Verification (`v1.2.0`)
+Because Forma is an independent, free build without a paid Authenticode certificate, Windows Defender SmartScreen may display *"Windows protected your PC"* or *"Unknown publisher"* on first launch:
 - In Chrome/Edge: click **`⋯` → Keep → Show more → Keep anyway**.
 - In Windows SmartScreen: click **More info → Run anyway**.
-- Verify installer integrity anytime against `SHA256SUMS.txt` using PowerShell:
+- Verify integrity anytime against `SHA256SUMS.txt` using PowerShell:
   ```powershell
-  Get-FileHash .\Forma_0.1.0_x64-setup.exe -Algorithm SHA256
+  Get-FileHash .\Forma_1.2.0_x64-full-setup.exe -Algorithm SHA256
   ```
+
+| Build | File | Size | SHA-256 |
+| --- | --- | --- | --- |
+| **Windows 1-Click Full (Recommended)** | `Forma_1.2.0_x64-full-setup.exe` | 61.02 MiB | `8b386d9da1626e863b848e11c8bd1abd6911c99e48fd5fe95a837b271b049efa` |
+| **Windows Lite** | `Forma_1.2.0_x64-setup.exe` | 4.57 MiB | `8b89aad0640052ef4df5e244ea6dce2a50eb000a87a7c3c336ef5632de3a1fa5` |
+| **Android (Universal, Signed v2/v3)** | `Forma_1.2.0_android.apk` | 80.10 MiB | `4ea77c7fd2ccffd24c62b2c0ba51dac2fe2a5c06d17cac19d8ec73c1d2b11066` |
 
 ---
 
@@ -109,22 +120,20 @@ Because Forma is an independent, free desktop build without a paid Authenticode 
 ```text
 forma/
 ├── crates/
-│   ├── conversion-core/      # UI-agnostic models, magic-byte inspection, limits, batch scanner, temp workspaces
+│   ├── conversion-core/      # UI-agnostic models, magic-byte inspection, 1 GB limits, batch scanner, temp workspaces
 │   ├── conversion-files/     # Pure-Rust ZIP (Zip Slip protected), streaming hashes, hex inspector, AES-256-GCM .fenc
 │   ├── conversion-images/    # Rust image + resvg, EXIF orientation, animated GIF resize, target-size JPEG, OCR prep
-│   ├── conversion-media/     # Pure-Rust GIF, Symphonia audio edit/join/gen + auto-detected FFmpeg video engine
-│   ├── conversion-pdf/       # lopdf tools, Organize/Compress/Text+Photo Watermark/OCR/Sign+Redact/N-Up/Markdown
-│   └── conversion-office/    # Office -> PDF, Word Reflow + Exact Visual DOCX, HTML-bridge Excel, PPTX merge, Metadata strip
-├── src-tauri/                # Tauri 2 shell, JobManager, CLI args, single-instance, Windows context menu
+│   ├── conversion-media/     # Pure-Rust GIF, Symphonia audio edit/join/gen + bundled/auto-detected FFmpeg video engine
+│   ├── conversion-pdf/       # lopdf tools, Merge/Split/Organize/Compress/Watermark+Remover/OCR/Sign+Redact/N-Up/Markdown
+│   └── conversion-office/    # Office -> PDF (+ pure-Rust fallback), Word Reflow + Exact Visual DOCX, Excel, PPTX merge
+├── src-tauri/                # Tauri 2 shell, JobManager, CLI args, single-instance, Windows context menu, Android Kotlin bridge
 │   └── windows/hooks.nsh     # NSIS post-install / pre-uninstall context menu hooks
-├── src/                      # React + TypeScript + Tailwind CSS feature-first UI (8 semantic color categories)
-├── scripts/
-│   └── check-quality.ps1     # Strict quality gate (<= 500 lines, tsc, 23 Vitest, rustfmt, clippy -D warnings, 46 cargo tests)
+├── src/                      # React + TypeScript + Tailwind CSS feature-first UI (strict <= 500 lines/file)
+├── releases/                 # Versioned local release builds (v0.1.0, v1.0.1, v1.1.0, v1.2.0 — gitignored)
 └── docs/
-    ├── ARCHITECTURE.md       # System layers, license matrix, security invariants, modularity rules
-    ├── RELEASE_AND_SIGNING.md # Release gate, NSIS packaging, code signing & update strategy
-    ├── ANDROID_BUILD_GUIDE.md # Android APK/AAB build & keystore signing guide
-    └── IOS_BUILD_GUIDE.md    # macOS + Xcode iOS build & PDFKit integration guide
+    ├── ROADMAP.md            # Feature roadmap & release tracking
+    ├── WEBSITE_SPEC.md       # Official localforma.com website specification
+    └── site/assets/          # Product demo videos & screenshots
 ```
 
 ---
@@ -145,20 +154,26 @@ npm install
 # Run in development mode (hot reload)
 npm run tauri dev
 
-# Run the full strict quality gate (file-size audit, tsc, Vitest, cargo fmt, clippy -D warnings, cargo test)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-quality.ps1
+# Run frontend typecheck & unit tests
+npx tsc --noEmit
+npm test
 
-# Build production Windows .exe and NSIS installer
-npm run tauri build
+# Run Rust format, clippy, and full workspace tests
+cargo fmt --all -- --check
+cargo clippy --workspace -- -D warnings
+cargo test --workspace
+
+# Build Windows Lite installer
+npx tauri build --bundles nsis
+
+# Build Windows Full Edition installer (with bundled FFmpeg)
+npx tauri build --bundles nsis --config src-tauri/tauri.full.conf.json
+
+# Build Android universal APK
+npx tauri android build --apk
 ```
 
-Release artifacts are written to:
-- `target/release/forma.exe`
-- `target/release/bundle/nsis/Forma_0.1.0_x64-setup.exe`
-- `src-tauri/gen/android/app/build/outputs/apk/universal/release/` (Android APK)
-
 ### Further Documentation
-- [Architecture, Security & License Matrix](docs/ARCHITECTURE.md)
-- [Release Checklist, Code Signing & Updates](docs/RELEASE_AND_SIGNING.md)
-- [Building Forma for Android & Google Play Store](docs/ANDROID_BUILD_GUIDE.md)
-- [Building Forma for iOS (macOS + Xcode)](docs/IOS_BUILD_GUIDE.md)
+- [Security Policy](SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Website Specification](docs/WEBSITE_SPEC.md)
