@@ -163,3 +163,23 @@ pub async fn strip_office_metadata_cmd(path: String) -> Result<OutputArtifact, S
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub async fn remove_pdf_watermark_cmd(
+    path: String,
+    target_text: Option<String>,
+    remove_transparent_overlays: bool,
+) -> Result<OutputArtifact, String> {
+    tokio::task::spawn_blocking(move || {
+        conversion_pdf::remove_pdf_watermark(
+            std::path::Path::new(&path),
+            target_text.as_deref(),
+            remove_transparent_overlays,
+            None,
+        )
+        .map(|r| r.artifact)
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

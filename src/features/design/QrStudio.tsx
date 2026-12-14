@@ -79,7 +79,7 @@ export function QrStudio() {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <div className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => setMode("text")} className={pill(mode === "text")}>
             URL / Text
           </button>
@@ -170,7 +170,7 @@ export function QrStudio() {
             Enter content to preview QR
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <button
             type="button"
             disabled={!pngUrl}

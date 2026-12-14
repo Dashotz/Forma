@@ -1,6 +1,14 @@
 export interface AndroidPdfBridgeApi {
   resolveContentUri?: (uriString: string) => string;
+  resolveLocalPath?: (pathOrDisplay: string) => string;
+  readLocalFileBase64?: (path: string) => string;
+  deleteLocalFile?: (path: string) => boolean;
   exportToDownloads?: (srcPath: string, displayName: string) => string;
+  openOrShareFile?: (pathOrDisplay: string, forceShare: boolean) => boolean;
+  openDownloadsFolder?: () => boolean;
+  supportsNativeScreenRecord?: () => boolean;
+  startNativeScreenRecord?: (fps: number, withMic: boolean, format: string) => boolean;
+  stopNativeScreenRecord?: () => boolean;
   getPageCount: (path: string) => number;
   renderPageBase64: (
     path: string,

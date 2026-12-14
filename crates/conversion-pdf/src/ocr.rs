@@ -1,11 +1,13 @@
+use crate::common::validate_pdf_input;
+#[cfg(windows)]
 use crate::common::{
-    append_overlay_to_page, pdf_escape_text, resolve_page_geometry, validate_pdf_input,
-    validate_pdf_output,
+    append_overlay_to_page, pdf_escape_text, resolve_page_geometry, validate_pdf_output,
 };
+#[cfg(windows)]
+use conversion_core::{finalize_output, unique_output_path, OcrOutputMode};
 use conversion_core::{
-    finalize_output, parse_page_ranges, unique_output_path, CancellationToken, ConversionError,
-    ConversionResult, JobOptions, JobState, OcrOutputMode, OutputArtifact, ProgressReporter,
-    TempWorkspace,
+    parse_page_ranges, CancellationToken, ConversionError, ConversionResult, JobOptions, JobState,
+    OutputArtifact, ProgressReporter, TempWorkspace,
 };
 use lopdf::dictionary;
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ pub fn ocr_pdf(
 
     let src_path = &input_paths[0];
     report(JobState::Inspecting, 8, "Inspecting PDF...".to_string());
+    #[allow(unused_mut)]
     let mut doc = validate_pdf_input(src_path)?;
     let pages_map = doc.get_pages();
     let total_pages = pages_map.len() as u32;

@@ -1,5 +1,7 @@
 import { AlertTriangle, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TimelinePointBar } from "./TimelinePointBar";
+import { WaveformTrimBar } from "./WaveformTrimBar";
 import { getFfmpegStatus, inspectVideo } from "../../services/tauri";
 import {
   formatBytes,
@@ -163,21 +165,12 @@ export function VideoToolsPanel({
           </div>
 
           {(media.frameMode ?? "single") === "single" ? (
-            <div className="max-w-xs">
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Timestamp (seconds)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={0.5}
-                value={media.frameTimestampSecs ?? 0}
-                onChange={(e) =>
-                  patchMedia({ frameTimestampSecs: Number(e.target.value) })
-                }
-                className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-              />
-            </div>
+            <TimelinePointBar
+              durationSecs={videoInfo?.durationSecs ?? 60}
+              valueSecs={media.frameTimestampSecs ?? 0}
+              label="Drag marker to pick frame timestamp"
+              onChange={(sec) => patchMedia({ frameTimestampSecs: sec })}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -285,43 +278,16 @@ export function VideoToolsPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Trim start (s)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={0.5}
-                placeholder="0"
-                value={media.trimStartSecs ?? ""}
-                onChange={(e) =>
-                  patchMedia({
-                    trimStartSecs: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
-                className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Trim end (s)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={0.5}
-                placeholder="End"
-                value={media.trimEndSecs ?? ""}
-                onChange={(e) =>
-                  patchMedia({
-                    trimEndSecs: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
-                className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-              />
-            </div>
+          <WaveformTrimBar
+            variant="video"
+            durationSecs={videoInfo?.durationSecs ?? 60}
+            trimStartSecs={media.trimStartSecs}
+            trimEndSecs={media.trimEndSecs}
+            label={videoInfo ? "Drag markers to trim video" : "Drag markers to trim video (select a video to load exact duration)"}
+            onChangeTrim={(s, e) => patchMedia({ trimStartSecs: s, trimEndSecs: e })}
+          />
+
+          <div className="grid grid-cols-2 gap-3 max-w-md">
             <div>
               <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                 Max width (px)
@@ -414,44 +380,14 @@ export function VideoToolsPanel({
       )}
 
       {tool === "video-extract-audio" && (
-        <div className="grid grid-cols-2 gap-3 max-w-md">
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Trim start (s, optional)
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={0.5}
-              placeholder="0"
-              value={media.trimStartSecs ?? ""}
-              onChange={(e) =>
-                patchMedia({
-                  trimStartSecs: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Trim end (s, optional)
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={0.5}
-              placeholder="End"
-              value={media.trimEndSecs ?? ""}
-              onChange={(e) =>
-                patchMedia({
-                  trimEndSecs: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-            />
-          </div>
-        </div>
+        <WaveformTrimBar
+          variant="video"
+          durationSecs={videoInfo?.durationSecs ?? 60}
+          trimStartSecs={media.trimStartSecs}
+          trimEndSecs={media.trimEndSecs}
+          label="Drag markers to trim extracted audio (optional)"
+          onChangeTrim={(s, e) => patchMedia({ trimStartSecs: s, trimEndSecs: e })}
+        />
       )}
     </div>
   );

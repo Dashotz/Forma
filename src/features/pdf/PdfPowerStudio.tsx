@@ -7,6 +7,7 @@ import {
   openOutputFile,
   pdfToText,
   pickFiles,
+  removePdfWatermark,
   stripOfficeMetadata,
   stripPdfMetadata,
 } from "../../services/tauri";
@@ -24,6 +25,8 @@ export function PdfPowerStudio() {
   const [prefix, setPrefix] = useState("CASE-");
   const [startNum, setStartNum] = useState(1);
   const [padDigits, setPadDigits] = useState(4);
+  const [wmText, setWmText] = useState("CONFIDENTIAL");
+  const [stripTransparent, setStripTransparent] = useState(true);
   const [artifact, setArtifact] = useState<OutputArtifact | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,14 +122,14 @@ export function PdfPowerStudio() {
             </div>
           )}
           {artifact && (
-            <div className="flex items-center justify-between rounded border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+              <span className="min-w-0 break-all">
                 Saved <strong>{artifact.name}</strong> ({formatBytes(artifact.sizeBytes)})
               </span>
               <button
                 type="button"
                 onClick={() => void openOutputFile(artifact.path)}
-                className="rounded border border-emerald-300 px-2 py-0.5 font-medium hover:bg-emerald-100 dark:border-emerald-800"
+                className="shrink-0 whitespace-nowrap rounded border border-emerald-300 px-2 py-0.5 font-medium hover:bg-emerald-100 dark:border-emerald-800"
               >
                 Open
               </button>
@@ -139,18 +142,18 @@ export function PdfPowerStudio() {
         <>
       <div className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/60">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
               PDF Analyzer, Metadata Stripper, Text Extractor &amp; Bates Numbering
             </h3>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5 break-all">
               {pdfPath ?? "Choose a PDF file to inspect fonts, objects, metadata, or run power tools."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => void choosePdf()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
           >
             <FileSearch className="h-3.5 w-3.5" />
             Choose PDF
@@ -164,14 +167,14 @@ export function PdfPowerStudio() {
         )}
 
         {artifact && (
-          <div className="flex items-center justify-between rounded border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <span className="min-w-0 break-all">
               Saved <strong>{artifact.name}</strong> ({formatBytes(artifact.sizeBytes)})
             </span>
             <button
               type="button"
               onClick={() => void openOutputFile(artifact.path)}
-              className="rounded border border-emerald-300 px-2 py-0.5 font-medium hover:bg-emerald-100 dark:border-emerald-800"
+              className="shrink-0 whitespace-nowrap rounded border border-emerald-300 px-2 py-0.5 font-medium hover:bg-emerald-100 dark:border-emerald-800"
             >
               Open
             </button>
@@ -309,6 +312,39 @@ export function PdfPowerStudio() {
               >
                 <Hash className="h-3.5 w-3.5" />
                 Stamp Bates Numbers
+              </button>
+            </div>
+
+            <div className="border-t border-zinc-200 pt-3 flex flex-wrap items-end gap-2 text-xs dark:border-zinc-800">
+              <label className="space-y-1">
+                <span className="text-zinc-500 block">Remove Watermark Text</span>
+                <input
+                  type="text"
+                  value={wmText}
+                  onChange={(e) => setWmText(e.target.value)}
+                  placeholder="DRAFT, CONFIDENTIAL..."
+                  className="w-44 rounded border border-zinc-200 px-2 py-1 dark:border-zinc-800 dark:bg-zinc-950"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5 py-1.5 text-zinc-600 dark:text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={stripTransparent}
+                  onChange={(e) => setStripTransparent(e.target.checked)}
+                  className="accent-indigo-600"
+                />
+                <span>Strip transparent overlays</span>
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void runAction(() => removePdfWatermark(pdfPath, wmText, stripTransparent))
+                }
+                className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500"
+              >
+                <ShieldOff className="h-3.5 w-3.5" />
+                Remove Watermark
               </button>
             </div>
           </div>

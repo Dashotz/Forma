@@ -2,36 +2,38 @@ import {
   Camera,
   Crop,
   Eye,
+  FolderOpen,
   ImagePlus,
   Maximize2,
   RotateCw,
+  Save,
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveCapturedMedia } from "../../services/tauri";
+import { PinchZoomViewport } from "../../components/PinchZoomViewport";
 import {
-  applyScanFilter,
-  buildMultiPagePdf,
+  exportScannedPagesToPdf,
+  exportScannedPageToJpeg,
+  hydrateSavedScanDoc,
+  loadImageFile,
+  renderPageCanvas,
+  savePagesToScanLibrary,
+  type ScannedPage,
+} from "./scannerExport";
+import {
+  DEFAULT_SCAN_FOLDERS,
+  listSavedScans,
+  type SavedScanDoc,
+} from "./scannerLibrary";
+import { ScannerLibraryPanel } from "./ScannerLibraryPanel";
+import {
   detectDocumentCorners,
   FULL_QUAD,
   type Quad,
   type ScanFilter,
   type ScanPageSize,
-  warpPerspective,
 } from "./scannerMath";
 import { ScannerPageStrip } from "./ScannerPageStrip";
-
-interface ScannedPage {
-  id: string;
-  srcUrl: string;
-  img: HTMLImageElement;
-  quad: Quad;
-  rotateDeg: number;
-  filter: ScanFilter;
-  brightness: number;
-  contrast: number;
-  thumbUrl: string;
-}
 
 const FILTERS: Array<{ id: ScanFilter; label: string }> = [
   { id: "document", label: "Document" },
@@ -41,37 +43,30 @@ const FILTERS: Array<{ id: ScanFilter; label: string }> = [
   { id: "original", label: "Original" },
 ];
 
-function renderPageCanvas(page: ScannedPage, maxDim: number): HTMLCanvasElement {
-  const warped = warpPerspective(page.img, page.quad, page.rotateDeg, maxDim);
-  applyScanFilter(warped, page.filter, page.brightness, page.contrast);
-  return warped;
-}
-
-function loadImageFile(file: File): Promise<{ url: string; img: HTMLImageElement }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => resolve({ url, img });
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(`Could not read ${file.name}`));
-    };
-    img.src = url;
-  });
-}
-
 export function DocumentScannerStudio() {
   const [pages, setPages] = useState<ScannedPage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"crop" | "preview">("crop");
+  const [showOriginalCompare, setShowOriginalCompare] = useState(false);
   const [docName, setDocName] = useState(
     () => `Forma_Scan_${new Date().toISOString().slice(0, 10)}`
   );
   const [pageSize, setPageSize] = useState<ScanPageSize>("a4");
+  const [folder, setFolder] = useState("General");
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryDocs, setLibraryDocs] = useState<SavedScanDoc[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draggingCorner, setDraggingCorner] = useState<number | null>(null);
+
+  const refreshLibrary = useCallback(() => {
+    void listSavedScans().then(setLibraryDocs).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshLibrary();
+  }, [refreshLibrary]);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cropBoxRef = useRef<HTMLDivElement | null>(null);
@@ -147,15 +142,21 @@ export function DocumentScannerStudio() {
     if (!activePage || viewMode !== "preview") return;
     const target = previewCanvasRef.current;
     if (!target) return;
-    const rendered = renderPageCanvas(activePage, 1000);
+    const effectivePage = showOriginalCompare
+      ? { ...activePage, filter: "original" as ScanFilter, brightness: 0, contrast: 0 }
+      : activePage;
+    const previewDim = typeof window !== "undefined" && window.innerWidth < 768 ? 720 : 1000;
+    const rendered = renderPageCanvas(effectivePage, previewDim);
     target.width = rendered.width;
     target.height = rendered.height;
     target.getContext("2d")?.drawImage(rendered, 0, 0);
-    const nextThumb = rendered.toDataURL("image/jpeg", 0.65);
-    if (nextThumb !== activePage.thumbUrl) {
-      setPages((prev) =>
-        prev.map((p) => (p.id === activePage.id ? { ...p, thumbUrl: nextThumb } : p))
-      );
+    if (!showOriginalCompare) {
+      const nextThumb = rendered.toDataURL("image/jpeg", 0.65);
+      if (nextThumb !== activePage.thumbUrl) {
+        setPages((prev) =>
+          prev.map((p) => (p.id === activePage.id ? { ...p, thumbUrl: nextThumb } : p))
+        );
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -166,6 +167,7 @@ export function DocumentScannerStudio() {
     activePage?.brightness,
     activePage?.contrast,
     viewMode,
+    showOriginalCompare,
   ]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -199,45 +201,13 @@ export function DocumentScannerStudio() {
     });
   };
 
-  const saveOutput = async (bytes: Uint8Array, ext: string, stem: string) => {
-    const cleanStem = stem.trim().replace(/[<>:"/\\|?*]+/g, "_") || "Forma_Scan";
-    try {
-      const art = await saveCapturedMedia(bytes, ext, cleanStem, null);
-      setStatus(`Saved ${art.name} (${(art.sizeBytes / 1024).toFixed(0)} KB)`);
-    } catch {
-      const blob = new Blob([new Uint8Array(bytes)], {
-        type: ext === "pdf" ? "application/pdf" : "image/jpeg",
-      });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${cleanStem}.${ext}`;
-      a.click();
-      setStatus(`Downloaded ${cleanStem}.${ext}`);
-    }
-  };
-
   const exportMultiPagePdf = async () => {
     if (pages.length === 0) return;
     setBusy(true);
     setError(null);
-    setStatus(`Building ${pages.length}-page PDF locally...`);
     try {
-      const jpegPages: Array<{ jpeg: Uint8Array; width: number; height: number }> = [];
-      for (let i = 0; i < pages.length; i++) {
-        setStatus(`Enhancing page ${i + 1} of ${pages.length}...`);
-        const canvas = renderPageCanvas(pages[i], 1800);
-        const blob = await new Promise<Blob | null>((res) =>
-          canvas.toBlob(res, "image/jpeg", 0.88)
-        );
-        if (!blob) throw new Error("Failed to encode scanned page.");
-        jpegPages.push({
-          jpeg: new Uint8Array(await blob.arrayBuffer()),
-          width: canvas.width,
-          height: canvas.height,
-        });
-      }
-      const pdfBytes = buildMultiPagePdf(jpegPages, pageSize);
-      await saveOutput(pdfBytes, "pdf", docName);
+      const msg = await exportScannedPagesToPdf(pages, pageSize, docName, setStatus);
+      setStatus(msg);
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDF export failed.");
     } finally {
@@ -250,13 +220,8 @@ export function DocumentScannerStudio() {
     setBusy(true);
     setError(null);
     try {
-      const canvas = renderPageCanvas(activePage, 2000);
-      const blob = await new Promise<Blob | null>((res) =>
-        canvas.toBlob(res, "image/jpeg", 0.92)
-      );
-      if (!blob) throw new Error("JPEG encoding failed.");
       const idx = pages.findIndex((p) => p.id === activePage.id) + 1;
-      await saveOutput(new Uint8Array(await blob.arrayBuffer()), "jpg", `${docName}_p${idx}`);
+      setStatus(await exportScannedPageToJpeg(activePage, idx, docName));
     } catch (e) {
       setError(e instanceof Error ? e.message : "JPEG export failed.");
     } finally {
@@ -264,42 +229,76 @@ export function DocumentScannerStudio() {
     }
   };
 
+  const saveToLibrary = async () => {
+    if (pages.length === 0) return;
+    setBusy(true);
+    try {
+      await savePagesToScanLibrary(pages, docName, folder, pageSize);
+      refreshLibrary();
+      setStatus(`Saved "${docName}" to ${folder} library.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save to local library.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openLibraryDoc = async (doc: SavedScanDoc) => {
+    setBusy(true);
+    try {
+      const loaded = await hydrateSavedScanDoc(doc);
+      setPages(loaded);
+      setActiveId(loaded[0]?.id ?? null);
+      setDocName(doc.name);
+      setFolder(doc.folder);
+      setPageSize(doc.pageSize);
+      setShowLibrary(false);
+      setViewMode("preview");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load saved scan.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Capture / Import bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500">
           <Camera className="h-4 w-4" />
           <span>Scan with Camera</span>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files) void addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
+          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
         </label>
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700">
           <ImagePlus className="h-4 w-4" />
           <span>Import Photo(s)</span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files) void addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
         </label>
-        <span className="ml-auto text-[11px] text-zinc-500 dark:text-zinc-400">
-          Auto edge detection · Perspective straighten · Zero watermarks
-        </span>
+        <button type="button" onClick={() => setShowLibrary((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold ${showLibrary ? "border-indigo-500 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300" : "border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-200"}`}>
+          <FolderOpen className="h-4 w-4" />
+          <span>Library ({libraryDocs.length})</span>
+        </button>
+        {pages.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+            <select value={folder} onChange={(e) => setFolder(e.target.value)} className="rounded-md border border-zinc-200 bg-transparent px-2 py-1.5 text-xs dark:border-zinc-700">
+              {DEFAULT_SCAN_FOLDERS.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
+            <button type="button" disabled={busy} onClick={() => void saveToLibrary()} className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <Save className="h-3.5 w-3.5" /> Save to Library
+            </button>
+          </div>
+        )}
       </div>
+
+      {showLibrary && (
+        <ScannerLibraryPanel
+          docs={libraryDocs}
+          onRefresh={refreshLibrary}
+          onOpenDoc={(d) => void openLibraryDoc(d)}
+          onMessage={setStatus}
+          onError={setError}
+        />
+      )}
 
       {!activePage ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
@@ -316,7 +315,7 @@ export function DocumentScannerStudio() {
         <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
           {/* Mode & Geometry toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setViewMode("crop")}
@@ -343,6 +342,19 @@ export function DocumentScannerStudio() {
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
+              {viewMode === "preview" && (
+                <button
+                  type="button"
+                  onClick={() => setShowOriginalCompare((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
+                    showOriginalCompare
+                      ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  <span>{showOriginalCompare ? "Viewing Original (Tap to Restore)" : "Compare Original"}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => updateActive({ quad: detectDocumentCorners(activePage.img) })}
@@ -415,63 +427,32 @@ export function DocumentScannerStudio() {
                 ))}
               </div>
             ) : (
-              <canvas
-                ref={previewCanvasRef}
-                className="max-h-[440px] max-w-full rounded bg-white shadow"
-              />
+              <PinchZoomViewport className="w-full">
+                <canvas
+                  ref={previewCanvasRef}
+                  className="max-h-[440px] max-w-full rounded bg-white shadow"
+                />
+              </PinchZoomViewport>
             )}
           </div>
 
-          {/* Scan Filters & Tone Sliders */}
           <div className="space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    updateActive({ filter: f.id });
-                    setViewMode("preview");
-                  }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                    activePage.filter === f.id
-                      ? "bg-indigo-600 text-white"
-                      : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                  }`}
-                >
+                <button key={f.id} type="button" onClick={() => { setShowOriginalCompare(false); updateActive({ filter: f.id }); setViewMode("preview"); }} className={`rounded-md px-3 py-1.5 text-xs font-medium ${activePage.filter === f.id && !showOriginalCompare ? "bg-indigo-600 text-white" : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"}`}>
                   {f.label}
                 </button>
               ))}
             </div>
-            {viewMode === "preview" && (
+            {viewMode === "preview" && !showOriginalCompare && (
               <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <label className="space-y-1">
-                  <div className="flex justify-between text-zinc-500">
-                    <span>Brightness</span>
-                    <span>{activePage.brightness}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={-60}
-                    max={60}
-                    value={activePage.brightness}
-                    onChange={(e) => updateActive({ brightness: Number(e.target.value) })}
-                    className="w-full accent-indigo-600"
-                  />
+                  <div className="flex justify-between text-zinc-500"><span>Brightness</span><span>{activePage.brightness}</span></div>
+                  <input type="range" min={-60} max={60} value={activePage.brightness} onChange={(e) => updateActive({ brightness: Number(e.target.value) })} className="w-full accent-indigo-600" />
                 </label>
                 <label className="space-y-1">
-                  <div className="flex justify-between text-zinc-500">
-                    <span>Contrast</span>
-                    <span>{activePage.contrast}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={-60}
-                    max={80}
-                    value={activePage.contrast}
-                    onChange={(e) => updateActive({ contrast: Number(e.target.value) })}
-                    className="w-full accent-indigo-600"
-                  />
+                  <div className="flex justify-between text-zinc-500"><span>Contrast</span><span>{activePage.contrast}</span></div>
+                  <input type="range" min={-60} max={80} value={activePage.contrast} onChange={(e) => updateActive({ contrast: Number(e.target.value) })} className="w-full accent-indigo-600" />
                 </label>
               </div>
             )}

@@ -152,6 +152,7 @@ pub fn pdf_to_excel(
 
         let name = info.name;
         let temp_xlsx = workspace.file_path(&format!("sheet-{idx}.xlsx"));
+        #[allow(unused_mut)]
         let mut converted_with_office = false;
 
         if use_office_tables {

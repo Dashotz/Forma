@@ -78,7 +78,7 @@ export function JsonCsvStudio() {
         <button type="button" onClick={() => runAction("json-to-ts")} className={btn}>
           JSON → TypeScript
         </button>
-        <div className="ml-auto flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5 sm:ml-auto">
           <button
             type="button"
             onClick={() => {

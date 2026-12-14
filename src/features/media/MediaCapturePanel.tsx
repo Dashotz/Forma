@@ -1,28 +1,9 @@
-import {
-  Camera,
-  CheckCircle2,
-  Circle,
-  ExternalLink,
-  FolderOpen,
-  Mic,
-  MicOff,
-  Monitor,
-  MonitorUp,
-  Pause,
-  Play,
-  Square,
-  Video,
-  VideoOff,
-} from "lucide-react";
+import { Camera, Circle, Mic, Monitor, MonitorUp, Pause, Play, Square, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { openOutputFile, revealInFolder, saveCapturedMedia } from "../../services/tauri";
-import { formatBytes, type OutputArtifact } from "../../types/forma";
-import {
-  drawScreenFrame,
-  mixAudioTracks,
-  pickRecorderMimeType,
-  type PipCorner,
-} from "./captureUtils";
+import { getAndroidPdfBridge, openOutputFile, revealInFolder, saveCapturedMedia } from "../../services/tauri";
+import { type OutputArtifact } from "../../types/forma";
+import { base64ToBlobUrl, CaptureFormatPicker, PendingCapturePreview, SavedCaptureBanner, ScreenExtraControls, type PendingCapture } from "./CaptureFormatPicker";
+import { drawScreenFrame, getSupportedVideoFormats, getSupportedVoiceFormats, mixAudioTracks, pickRecorderMimeType, savePendingCaptureFile, type PhotoFormat, type PipCorner, type VideoFormat, type VoiceFormat } from "./captureUtils";
 
 type CaptureMode = "screen" | "webcam" | "voice" | "photo";
 
@@ -32,9 +13,15 @@ interface MediaCapturePanelProps {
 }
 
 export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelProps) {
-  const supportsScreen =
-    typeof navigator !== "undefined" &&
-    typeof navigator.mediaDevices?.getDisplayMedia === "function";
+  const androidBridge = getAndroidPdfBridge();
+  const hasNativeScreen = Boolean(androidBridge?.supportsNativeScreenRecord?.());
+  const supportsBrowserScreen = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+  const supportsScreen = supportsBrowserScreen || hasNativeScreen;
+  const voiceFormats = getSupportedVoiceFormats();
+  const videoFormats = getSupportedVideoFormats(hasNativeScreen);
+  const [voiceFormat, setVoiceFormat] = useState<VoiceFormat>("wav");
+  const [videoFormat, setVideoFormat] = useState<VideoFormat>(videoFormats[0] ?? "webm");
+  const [photoFormat, setPhotoFormat] = useState<PhotoFormat>("png");
   const [mode, setMode] = useState<CaptureMode>(supportsScreen ? "screen" : "webcam");
   const [targetFps, setTargetFps] = useState<30 | 60>(60);
   const [recording, setRecording] = useState(false);
@@ -45,7 +32,11 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
   const [elapsedSec, setElapsedSec] = useState(0);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<OutputArtifact | null>(null);
+  const [savingPending, setSavingPending] = useState(false);
+  const [pendingByMode, setPendingByMode] = useState<Partial<Record<CaptureMode, PendingCapture>>>({});
+  const [savedByMode, setSavedByMode] = useState<Partial<Record<CaptureMode, OutputArtifact>>>({});
+  const pending = pendingByMode[mode] ?? null;
+  const saved = savedByMode[mode] ?? null;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -64,15 +55,9 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
   const pipCornerRef = useRef<PipCorner>("br");
   const pausedRef = useRef(false);
 
-  useEffect(() => {
-    camPipRef.current = camPipOn;
-  }, [camPipOn]);
-  useEffect(() => {
-    pipCornerRef.current = pipCorner;
-  }, [pipCorner]);
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
+  useEffect(() => { camPipRef.current = camPipOn; }, [camPipOn]);
+  useEffect(() => { pipCornerRef.current = pipCorner; }, [pipCorner]);
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
 
   const stopCamOverlay = () => {
     camStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -101,7 +86,12 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
     setPaused(false);
   };
 
-  useEffect(() => stopTracks, []);
+  useEffect(() => {
+    const onUnload = () => stopTracks();
+    window.addEventListener("pagehide", onUnload);
+    window.addEventListener("beforeunload", onUnload);
+    return () => { window.removeEventListener("pagehide", onUnload); window.removeEventListener("beforeunload", onUnload); stopTracks(); };
+  }, []);
 
   const toggleCameraOverlay = async () => {
     setError(null);
@@ -164,9 +154,48 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
     }
   };
 
+  useEffect(() => {
+    if (!hasNativeScreen) return;
+    const w = window as unknown as {
+      __formaNativeScreenEvent?: (ev: { state: string; name?: string; path?: string; tempPath?: string; sizeBytes?: number; error?: string }) => void;
+    };
+    w.__formaNativeScreenEvent = (ev) => {
+      if (ev.state === "recording") {
+        setRecording(true);
+        setElapsedSec(0);
+        if (timerRef.current !== null) window.clearInterval(timerRef.current);
+        timerRef.current = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+      } else if (ev.state === "preview" && ev.name && ev.tempPath) {
+        if (timerRef.current !== null) window.clearInterval(timerRef.current);
+        setRecording(false);
+        const ext = ev.name.toLowerCase().endsWith(".webm") ? "webm" : "mp4";
+        const b64 = androidBridge?.readLocalFileBase64?.(ev.tempPath) || "";
+        const previewUrl = base64ToBlobUrl(b64, ext === "webm" ? "video/webm" : "video/mp4");
+        setPendingByMode((p) => ({
+          ...p,
+          screen: { mode: "screen", name: ev.name!, ext, sizeBytes: ev.sizeBytes ?? 0, previewUrl, nativeTempPath: ev.tempPath },
+        }));
+      } else if (ev.state === "saved" && ev.name && ev.path) {
+        if (timerRef.current !== null) window.clearInterval(timerRef.current);
+        setRecording(false);
+        setSavedByMode((p) => ({ ...p, screen: { name: ev.name!, path: ev.path!, sizeBytes: ev.sizeBytes ?? 0 } }));
+      } else if (ev.state === "error") {
+        if (timerRef.current !== null) window.clearInterval(timerRef.current);
+        setRecording(false);
+        setError(ev.error || "Screen recording failed.");
+      }
+    };
+    return () => { delete w.__formaNativeScreenEvent; };
+  }, [hasNativeScreen]);
+
   const startCapture = async () => {
-    setError(null);
-    setSaved(null);
+    setError(null); setSavedByMode((p) => ({ ...p, [mode]: undefined }));
+    const oldP = pendingByMode[mode];
+    if (oldP) { if (oldP.previewUrl) URL.revokeObjectURL(oldP.previewUrl); if (oldP.nativeTempPath) androidBridge?.deleteLocalFile?.(oldP.nativeTempPath); setPendingByMode((p) => ({ ...p, [mode]: undefined })); }
+    if (mode === "screen" && hasNativeScreen && androidBridge?.startNativeScreenRecord) {
+      androidBridge.startNativeScreenRecord(targetFps, micOn, videoFormat);
+      return;
+    }
     const keepCam = mode === "screen" && camPipOn && camStreamRef.current;
     if (rafRef.current !== null) window.clearInterval(rafRef.current);
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
@@ -258,7 +287,7 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
       }
 
       chunksRef.current = [];
-      const mimeType = pickRecorderMimeType(mode === "voice");
+      const mimeType = pickRecorderMimeType(mode === "voice", mode === "voice" ? voiceFormat : videoFormat);
       const recOpts: MediaRecorderOptions = mimeType ? { mimeType } : {};
       if (mode !== "voice") {
         recOpts.videoBitsPerSecond = targetFps === 60 ? 8_000_000 : 5_000_000;
@@ -269,20 +298,22 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
+      const captureMode = mode as "screen" | "webcam" | "voice";
+      const selVoice = voiceFormat;
+      const selVideo = videoFormat;
       recorder.onstop = () => {
-        void (async () => {
-          const blob = new Blob(chunksRef.current, { type: mimeType || "video/webm" });
-          const bytes = new Uint8Array(await blob.arrayBuffer());
-          const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-          try {
-            const artifact = await saveCapturedMedia(bytes, "webm", `forma_${mode}_${stamp}`, outputDir);
-            setSaved(artifact);
-          } catch (e) {
-            setError(String(e));
-          } finally {
-            stopTracks();
-          }
-        })();
+        const blob = new Blob(chunksRef.current, { type: mimeType || (captureMode === "voice" ? "audio/webm" : "video/webm") });
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        const ext = captureMode === "voice" ? selVoice : selVideo;
+        const previewUrl = URL.createObjectURL(blob);
+        setPendingByMode((p) => ({
+          ...p,
+          [captureMode]: {
+            mode: captureMode, name: `forma_${captureMode}_${stamp}.${ext}`, ext,
+            sizeBytes: blob.size, previewUrl, blob, voiceFormat: selVoice, videoFormat: selVideo,
+          },
+        }));
+        stopTracks();
       };
 
       recorder.start(500);
@@ -300,22 +331,21 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
 
   const snapPhoto = async () => {
     const vid = videoRef.current;
-    if (!vid) {
-      stopTracks();
-      return;
-    }
+    if (!vid) { stopTracks(); return; }
     const canvas = document.createElement("canvas");
     canvas.width = vid.videoWidth || 1280;
     canvas.height = vid.videoHeight || 720;
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      const photoMime = photoFormat === "jpg" ? "image/jpeg" : photoFormat === "webp" ? "image/webp" : "image/png";
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, photoMime, 0.92));
       if (blob) {
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
         try {
-          setSaved(await saveCapturedMedia(bytes, "png", `forma_photo_${stamp}`, outputDir));
+          const artifact = await saveCapturedMedia(bytes, photoFormat, `forma_photo_${stamp}`, outputDir);
+          setSavedByMode((p) => ({ ...p, photo: artifact }));
         } catch (e) {
           setError(String(e));
         }
@@ -325,6 +355,10 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
   };
 
   const stopRecording = () => {
+    if (mode === "screen" && hasNativeScreen && androidBridge?.stopNativeScreenRecord) {
+      androidBridge.stopNativeScreenRecord();
+      return;
+    }
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       recorderRef.current.stop();
     } else {
@@ -340,10 +374,12 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
       <div className="flex flex-wrap gap-1.5">
         {(
           [
-            { id: "screen", label: "Screen Recorder", icon: Monitor },
-            { id: "webcam", label: "Webcam Recorder", icon: Video },
+            ...(supportsScreen
+              ? ([{ id: "screen", label: "Screen Recorder", icon: Monitor }] as const)
+              : []),
+            { id: "webcam", label: supportsScreen ? "Webcam Recorder" : "Camera Video", icon: Video },
             { id: "voice", label: "Voice Recorder", icon: Mic },
-            { id: "photo", label: "Webcam Photo", icon: Camera },
+            { id: "photo", label: supportsScreen ? "Webcam Photo" : "Camera Photo", icon: Camera },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button
@@ -372,7 +408,9 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
           {!recording && countdown === 0 && (
             <p className="absolute px-4 text-center text-xs text-zinc-400">
               {mode === "screen"
-                ? "Stable 60 FPS Screen Recorder: switch screens, pause/resume, mix microphone audio, or toggle Camera PiP anytime."
+                ? getAndroidPdfBridge()?.supportsNativeScreenRecord?.()
+                  ? "Records your phone screen offline as MP4. Pull down the notification bar and tap Stop anytime."
+                  : "Stable 60 FPS Screen Recorder: switch screens, pause/resume, mix microphone audio, or toggle Camera Overlay anytime."
                 : "Permissions are requested only when you click Start. Nothing is recorded in the background."}
             </p>
           )}
@@ -402,7 +440,7 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
               <Square className="h-3.5 w-3.5 fill-current" />
               <span>Stop &amp; Save ({mm}:{ss})</span>
             </button>
-            {mode !== "photo" && (
+            {mode !== "photo" && !(mode === "screen" && getAndroidPdfBridge()?.supportsNativeScreenRecord?.()) && (
               <button type="button" onClick={togglePause} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
                 {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                 <span>{paused ? "Resume" : "Pause"}</span>
@@ -411,66 +449,51 @@ export function MediaCapturePanel({ outputDir, pillClass }: MediaCapturePanelPro
           </>
         )}
 
-        {mode === "screen" && recording && (
+        {mode === "screen" && recording && !getAndroidPdfBridge()?.supportsNativeScreenRecord?.() && (
           <button type="button" onClick={() => void switchScreenMidRecord()} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
             <MonitorUp className="h-3.5 w-3.5" />
             <span>Switch Screen</span>
           </button>
         )}
 
+        <CaptureFormatPicker
+          mode={mode} disabled={recording || countdown > 0}
+          voiceFormats={voiceFormats} videoFormats={videoFormats}
+          voiceFormat={voiceFormat} videoFormat={videoFormat} photoFormat={photoFormat}
+          onVoiceFormat={setVoiceFormat} onVideoFormat={setVideoFormat} onPhotoFormat={setPhotoFormat}
+        />
+
         {mode === "screen" && (
-          <>
-            <div className="inline-flex rounded-md border border-zinc-200 overflow-hidden dark:border-zinc-800">
-              {([60, 30] as const).map((fps) => (
-                <button key={fps} type="button" disabled={recording} onClick={() => setTargetFps(fps)} className={`px-2.5 h-9 text-xs font-medium disabled:opacity-50 ${targetFps === fps ? "bg-indigo-600 text-white" : "bg-white text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400"}`}>
-                  {fps} FPS
-                </button>
-              ))}
-            </div>
-            <button type="button" disabled={recording} onClick={() => setMicOn((v) => !v)} className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium disabled:opacity-50 ${micOn ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : "border-zinc-200 bg-white text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"}`}>
-              {micOn ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
-              <span>{micOn ? "Mic: ON" : "Add Mic"}</span>
-            </button>
-            <button type="button" onClick={() => void toggleCameraOverlay()} className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${camPipOn ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : "border-zinc-200 bg-white text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"}`}>
-              {camPipOn ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
-              <span>{camPipOn ? "Camera PiP: ON" : "Camera PiP"}</span>
-            </button>
-            {camPipOn && (
-              <div className="inline-flex rounded-md border border-zinc-200 overflow-hidden dark:border-zinc-800">
-                {(["tl", "tr", "bl", "br"] as const).map((c) => (
-                  <button key={c} type="button" onClick={() => setPipCorner(c)} className={`px-2 h-9 text-[11px] font-mono uppercase ${pipCorner === c ? "bg-indigo-600 text-white" : "bg-white text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400"}`}>
-                    {c}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
+          <ScreenExtraControls
+            recording={recording} hasNativeScreen={hasNativeScreen}
+            targetFps={targetFps} micOn={micOn} camPipOn={camPipOn} pipCorner={pipCorner}
+            onSetFps={setTargetFps} onToggleMic={() => setMicOn((v) => !v)}
+            onToggleCam={() => void toggleCameraOverlay()} onSetCorner={setPipCorner}
+          />
         )}
       </div>
 
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
 
-      {saved && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-          <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">Saved {saved.name}</p>
-              <p className="text-[11px] text-zinc-500">{formatBytes(saved.sizeBytes)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button type="button" onClick={() => void revealInFolder(saved.path)} className="inline-flex h-7 items-center gap-1 rounded border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <FolderOpen className="h-3 w-3" strokeWidth={1.75} />
-              <span>Folder</span>
-            </button>
-            <button type="button" onClick={() => void openOutputFile(saved.path)} className="inline-flex h-7 items-center gap-1 rounded border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
-              <span>Open</span>
-            </button>
-          </div>
-        </div>
+      {pending && (
+        <PendingCapturePreview
+          pending={pending}
+          saving={savingPending}
+          onDiscard={() => {
+            if (pending.previewUrl) URL.revokeObjectURL(pending.previewUrl);
+            if (pending.nativeTempPath) androidBridge?.deleteLocalFile?.(pending.nativeTempPath);
+            setPendingByMode((p) => ({ ...p, [mode]: undefined }));
+          }}
+          onSave={() => {
+            setSavingPending(true); setError(null);
+            void savePendingCaptureFile(pending, outputDir, androidBridge?.exportToDownloads, saveCapturedMedia)
+              .then((art) => { if (art) setSavedByMode((p) => ({ ...p, [mode]: art })); setPendingByMode((p) => ({ ...p, [mode]: undefined })); })
+              .catch((e) => setError(String(e))).finally(() => setSavingPending(false));
+          }}
+        />
       )}
+
+      {saved && <SavedCaptureBanner saved={saved} onReveal={(p) => void revealInFolder(p)} onOpen={(p) => void openOutputFile(p)} />}
     </div>
   );
 }

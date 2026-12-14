@@ -171,7 +171,7 @@ export function PdfSignRedactStudio() {
     }
   }, [pageImg, strokes, boxes, drawing, drawTool, boxStart, boxCurrent]);
 
-  const pt = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const pt = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = canvasRef.current!;
     const r = c.getBoundingClientRect();
     return {
@@ -219,7 +219,7 @@ export function PdfSignRedactStudio() {
           <button
             type="button"
             onClick={() => void choosePdf()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
           >
             <FileUp className="h-3.5 w-3.5" />
             Choose PDF
@@ -227,7 +227,7 @@ export function PdfSignRedactStudio() {
           <button
             type="button"
             onClick={() => setDrawTool("sign")}
-            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
               drawTool === "sign"
                 ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
                 : "border-zinc-200 dark:border-zinc-800"
@@ -239,7 +239,7 @@ export function PdfSignRedactStudio() {
           <button
             type="button"
             onClick={() => setDrawTool("redact")}
-            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
               drawTool === "redact"
                 ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
                 : "border-zinc-200 dark:border-zinc-800"
@@ -270,9 +270,9 @@ export function PdfSignRedactStudio() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {pdfPath && (
-            <label className="flex items-center gap-1.5">
+            <label className="flex items-center gap-1.5 shrink-0">
               <span>Page</span>
               <input
                 type="number"
@@ -303,7 +303,7 @@ export function PdfSignRedactStudio() {
                 setBoxes((b) => b.slice(0, -1));
               }
             }}
-            className="inline-flex items-center gap-1 rounded border border-zinc-200 px-2 py-1.5 disabled:opacity-40 dark:border-zinc-800"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-zinc-200 px-2 py-1.5 disabled:opacity-40 dark:border-zinc-800"
             title="Undo last"
           >
             <Undo2 className="h-3.5 w-3.5" />
@@ -314,7 +314,7 @@ export function PdfSignRedactStudio() {
               setStrokes([]);
               setBoxes([]);
             }}
-            className="rounded border border-zinc-200 px-2.5 py-1.5 dark:border-zinc-800"
+            className="shrink-0 whitespace-nowrap rounded border border-zinc-200 px-2.5 py-1.5 dark:border-zinc-800"
           >
             Clear
           </button>
@@ -322,7 +322,7 @@ export function PdfSignRedactStudio() {
             type="button"
             disabled={!pageImg || savingPdf}
             onClick={() => void exportMultiPagePdf()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
           >
             <FileCheck2 className="h-3.5 w-3.5" />
             {savingPdf ? "Saving PDF..." : "Save Multi-Page PDF"}
@@ -331,7 +331,7 @@ export function PdfSignRedactStudio() {
             type="button"
             disabled={!pageImg}
             onClick={() => void exportFlattened()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 font-medium disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 font-medium disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900"
           >
             <Download className="h-3.5 w-3.5" />
             Page PNG
@@ -340,12 +340,12 @@ export function PdfSignRedactStudio() {
       </div>
 
       {saved && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
-          <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 truncate">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            Saved {saved.name}
+            <span className="truncate">Saved {saved.name}</span>
           </span>
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex flex-wrap gap-1.5 shrink-0">
             <button type="button" onClick={() => void revealInFolder(saved.path)} className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-900">
               <FolderOpen className="h-3 w-3" /> Folder
             </button>
@@ -360,7 +360,9 @@ export function PdfSignRedactStudio() {
         {pageImg ? (
           <canvas
             ref={canvasRef}
-            onMouseDown={(e) => {
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
               const p = pt(e);
               setDrawing(true);
               if (drawTool === "sign") {
@@ -370,8 +372,9 @@ export function PdfSignRedactStudio() {
                 setBoxCurrent(p);
               }
             }}
-            onMouseMove={(e) => {
+            onPointerMove={(e) => {
               if (!drawing) return;
+              e.preventDefault();
               const p = pt(e);
               if (drawTool === "sign") {
                 setStrokes((prev) => {
@@ -384,14 +387,14 @@ export function PdfSignRedactStudio() {
                 setBoxCurrent(p);
               }
             }}
-            onMouseUp={(e) => {
+            onPointerUp={(e) => {
               if (!drawing) return;
               setDrawing(false);
               if (drawTool === "redact") {
                 commitBox(pt(e));
               }
             }}
-            onMouseLeave={() => {
+            onPointerCancel={() => {
               if (drawing && drawTool === "redact" && boxCurrent) {
                 setDrawing(false);
                 commitBox(boxCurrent);
@@ -399,7 +402,7 @@ export function PdfSignRedactStudio() {
                 setDrawing(false);
               }
             }}
-            className="max-h-[34rem] max-w-full cursor-crosshair rounded border border-zinc-300 bg-white shadow-sm"
+            className="max-h-[34rem] max-w-full cursor-crosshair touch-none select-none rounded border border-zinc-300 bg-white shadow-sm"
           />
         ) : (
           <p className="text-xs text-zinc-500">

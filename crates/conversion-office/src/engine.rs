@@ -1,5 +1,7 @@
 use conversion_core::{CancellationToken, ConversionError, ConversionResult};
-use std::path::{Path, PathBuf};
+#[cfg(windows)]
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 
 #[cfg(windows)]

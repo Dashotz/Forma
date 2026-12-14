@@ -84,6 +84,7 @@ export function ConversionOptions({
       <PdfCoreOptions
         tool={tool}
         options={options}
+        pageCount={primaryFile?.pageCount}
         pillClass={pillClass}
         update={update}
       />
@@ -97,6 +98,7 @@ export function ConversionOptions({
       <PdfUtilityOptions
         tool={tool}
         options={options}
+        pageCount={primaryFile?.pageCount}
         pillClass={pillClass}
         update={update}
       />

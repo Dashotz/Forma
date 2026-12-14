@@ -164,16 +164,16 @@ export function ConversionStatus({
           {result.outputs.map((out) => (
             <li
               key={out.path}
-              className="flex items-center justify-between gap-3 px-3 py-2"
+              className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <FilePreview
                   path={out.path}
                   name={out.name}
                   isPdf={out.name.toLowerCase().endsWith(".pdf")}
                   size="sm"
                 />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
                     {out.name}
                   </p>
@@ -182,7 +182,7 @@ export function ConversionStatus({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                 {onPreview && isPreviewableOutput(out.name) && (
                   <button
                     type="button"

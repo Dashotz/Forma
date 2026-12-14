@@ -1,10 +1,9 @@
-use crate::common::{validate_pdf_input, validate_pdf_output};
+use crate::common::{materialize_inherited_attrs, validate_pdf_input, validate_pdf_output};
 use conversion_core::{
     finalize_output, unique_output_path, CancellationToken, ConversionError, ConversionResult,
     JobOptions, JobState, OutputArtifact, ProgressReporter, TempWorkspace,
 };
-use lopdf::{Document, Object, ObjectId};
-use std::collections::BTreeMap;
+use lopdf::{dictionary, Document, Object, ObjectId};
 use std::path::{Path, PathBuf};
 pub fn merge_pdfs(
     input_paths: &[PathBuf],
@@ -40,8 +39,8 @@ pub fn merge_pdfs(
     );
 
     let mut max_id = 1u32;
-    let mut documents_pages: BTreeMap<ObjectId, Object> = BTreeMap::new();
-    let mut documents_objects: BTreeMap<ObjectId, Object> = BTreeMap::new();
+    let mut ordered_pages: Vec<(ObjectId, Object)> = Vec::new();
+    let mut highest_version = "1.5".to_string();
     let mut merged = Document::with_version("1.5");
 
     let total_docs = documents.len();
@@ -49,15 +48,42 @@ pub fn merge_pdfs(
         if cancel.is_cancelled() {
             return Err(ConversionError::Cancelled);
         }
+        if doc.version > highest_version {
+            highest_version = doc.version.clone();
+        }
+
+        // Materialize inherited /Resources, /MediaBox, /CropBox, /Rotate onto every leaf page
+        // BEFORE renumbering and flattening so pages never render blank after reparenting.
+        let orig_page_ids: Vec<ObjectId> = doc.get_pages().into_values().collect();
+        for pid in orig_page_ids {
+            materialize_inherited_attrs(&mut doc, pid);
+        }
+
         doc.renumber_objects_with(max_id);
-        max_id = doc.max_id + 1;
+        let doc_highest = doc
+            .objects
+            .keys()
+            .map(|(id, _)| *id)
+            .max()
+            .unwrap_or(max_id)
+            .max(doc.max_id);
+        max_id = doc_highest + 1;
 
         for (_, object_id) in doc.get_pages() {
             if let Ok(obj) = doc.get_object(object_id) {
-                documents_pages.insert(object_id, obj.to_owned());
+                ordered_pages.push((object_id, obj.to_owned()));
             }
         }
-        documents_objects.extend(doc.objects);
+
+        for (object_id, object) in doc.objects {
+            match object.type_name().unwrap_or(b"") {
+                b"Catalog" | b"Pages" | b"Page" | b"Outlines" | b"Outline" | b"ObjStm"
+                | b"XRef" => {}
+                _ => {
+                    merged.objects.insert(object_id, object);
+                }
+            }
+        }
 
         let pct = 25 + (((idx + 1) * 50) / total_docs) as u8;
         report(
@@ -67,81 +93,47 @@ pub fn merge_pdfs(
         );
     }
 
-    let mut catalog_object: Option<(ObjectId, Object)> = None;
-    let mut pages_object: Option<(ObjectId, Object)> = None;
-
-    for (object_id, object) in documents_objects {
-        match object.type_name().unwrap_or(b"") {
-            b"Catalog" => {
-                catalog_object = Some((
-                    if let Some((id, _)) = catalog_object {
-                        id
-                    } else {
-                        object_id
-                    },
-                    object,
-                ));
-            }
-            b"Pages" => {
-                if let Ok(dictionary) = object.as_dict() {
-                    let mut dictionary = dictionary.clone();
-                    if let Some((_, ref existing)) = pages_object {
-                        if let Ok(old_dict) = existing.as_dict() {
-                            dictionary.extend(old_dict);
-                        }
-                    }
-                    pages_object = Some((
-                        if let Some((id, _)) = pages_object {
-                            id
-                        } else {
-                            object_id
-                        },
-                        Object::Dictionary(dictionary),
-                    ));
-                }
-            }
-            b"Page" | b"Outlines" | b"Outline" => {}
-            _ => {
-                merged.objects.insert(object_id, object);
-            }
-        }
+    if ordered_pages.is_empty() {
+        return Err(ConversionError::EngineError(
+            "No pages were found across the selected PDF files.".to_string(),
+        ));
     }
 
-    let (pages_id, pages_obj) = pages_object.ok_or_else(|| {
-        ConversionError::EngineError("Could not locate PDF Pages root while merging.".to_string())
-    })?;
-    let (catalog_id, catalog_obj) = catalog_object.ok_or_else(|| {
-        ConversionError::EngineError("Could not locate PDF Catalog root while merging.".to_string())
-    })?;
+    let pages_id: ObjectId = (max_id, 0);
+    let catalog_id: ObjectId = (max_id + 1, 0);
 
-    for (object_id, mut object) in documents_pages.iter().map(|(k, v)| (*k, v.clone())) {
+    let mut kids: Vec<Object> = Vec::with_capacity(ordered_pages.len());
+    for (object_id, mut object) in ordered_pages {
         if let Ok(dict) = object.as_dict_mut() {
             dict.set("Parent", pages_id);
+            dict.remove(b"StructParents");
+            dict.remove(b"B");
         }
+        kids.push(Object::Reference(object_id));
         merged.objects.insert(object_id, object);
     }
 
-    if let Ok(mut dict) = pages_obj.as_dict().cloned() {
-        dict.set("Count", documents_pages.len() as u32);
-        dict.set(
-            "Kids",
-            documents_pages
-                .keys()
-                .map(|&id| Object::Reference(id))
-                .collect::<Vec<_>>(),
-        );
-        merged.objects.insert(pages_id, Object::Dictionary(dict));
-    }
+    merged.version = highest_version;
 
-    if let Ok(mut dict) = catalog_obj.as_dict().cloned() {
-        dict.set("Pages", pages_id);
-        dict.remove(b"Outlines");
-        merged.objects.insert(catalog_id, Object::Dictionary(dict));
-    }
+    merged.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Count" => kids.len() as i64,
+            "Kids" => Object::Array(kids),
+        }),
+    );
+
+    merged.objects.insert(
+        catalog_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Catalog",
+            "Pages" => pages_id,
+        }),
+    );
 
     merged.trailer.set("Root", catalog_id);
-    merged.max_id = merged.objects.len() as u32;
-    merged.renumber_objects();
+    merged.max_id = catalog_id.0;
     merged.adjust_zero_pages();
 
     let workspace = TempWorkspace::new()?;

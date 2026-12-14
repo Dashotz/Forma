@@ -181,11 +181,23 @@ export async function exitApp(): Promise<void> {
 
 export async function revealInFolder(path: string): Promise<void> {
   if (!isTauriRuntime()) return;
+  const bridge = getAndroidPdfBridge();
+  if (bridge?.openDownloadsFolder) {
+    if (bridge.openDownloadsFolder()) return;
+  }
+  if (bridge?.openOrShareFile) {
+    if (bridge.openOrShareFile(path, true)) return;
+  }
   await invoke("reveal_in_folder", { path });
 }
 
 export async function openOutputFile(path: string): Promise<void> {
   if (!isTauriRuntime()) return;
+  const bridge = getAndroidPdfBridge();
+  if (bridge?.openOrShareFile) {
+    const ok = bridge.openOrShareFile(path, false);
+    if (ok) return;
+  }
   await invoke("open_output_file", { path });
 }
 
@@ -199,8 +211,10 @@ export async function getFileThumbnail(
   const key = `${path}::${maxDim}`;
   if (thumbnailCache.has(key)) return thumbnailCache.get(key) ?? null;
   try {
+    const bridge = getAndroidPdfBridge();
+    const realPath = bridge?.resolveLocalPath?.(path) || path;
     const dataUrl = await invoke<string | null>("get_file_thumbnail", {
-      path,
+      path: realPath,
       maxDim,
     });
     thumbnailCache.set(key, dataUrl);
@@ -222,7 +236,8 @@ export async function getPdfPageThumbnail(
   const androidBridge = getAndroidPdfBridge();
   if (androidBridge) {
     try {
-      const b64 = androidBridge.renderPageBase64(path, page, maxDim, "png");
+      const realPath = androidBridge.resolveLocalPath?.(path) || path;
+      const b64 = androidBridge.renderPageBase64(realPath, page, maxDim, "png");
       const val = b64 || null;
       thumbnailCache.set(key, val);
       return val;
@@ -262,7 +277,7 @@ export async function getPlatformCapabilities(): Promise<PlatformCapabilities> {
 export async function getDiagnostics(): Promise<DiagnosticsInfo> {
   if (!isTauriRuntime()) {
     return {
-      appVersion: "1.1.0",
+      appVersion: "1.2.0",
       os: "browser-preview",
       arch: "unknown",
       pdfEngine: "Preview mode",
@@ -455,3 +470,15 @@ export async function listenDragDrop(handlers: {
   });
 }
 
+
+export async function removePdfWatermark(
+  path: string,
+  targetText: string,
+  removeTransparentOverlays: boolean
+): Promise<OutputArtifact> {
+  return invoke<OutputArtifact>("remove_pdf_watermark_cmd", {
+    path: resolveAndroidPath(path),
+    targetText: targetText.trim() ? targetText.trim() : null,
+    removeTransparentOverlays,
+  });
+}

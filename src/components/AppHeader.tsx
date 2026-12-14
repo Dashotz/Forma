@@ -34,7 +34,7 @@ export function AppHeader({
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
 
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between border-b border-zinc-200/80 bg-white/80 px-4 md:px-6 dark:border-zinc-800/80 dark:bg-zinc-950/80">
+    <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/80 px-5 md:px-6 dark:border-zinc-800/80 dark:bg-zinc-950/80">
       <div className="flex items-center gap-2.5 min-w-0">
         {activeTool && (
           <button

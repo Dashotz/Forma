@@ -60,7 +60,7 @@ export function TimeToolsStudio() {
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Pomodoro Focus Timer
           </h3>
-          <div className="flex gap-1.5 text-xs">
+          <div className="flex flex-wrap gap-1.5 text-xs">
             {[
               ["Focus 25m", 25 * 60],
               ["Short 5m", 5 * 60],
@@ -82,7 +82,7 @@ export function TimeToolsStudio() {
           <div className="font-mono text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
             {fmtClock(pomoSec)}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setPomoRunning((r) => !r)}
@@ -113,7 +113,7 @@ export function TimeToolsStudio() {
           <div className="font-mono text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
             {fmtClock(Math.floor(swMs / 1000))}.{Math.floor((swMs % 1000) / 100)}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setSwRunning((r) => !r)}

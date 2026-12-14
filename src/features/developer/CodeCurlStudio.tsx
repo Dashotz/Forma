@@ -49,7 +49,7 @@ export function CodeCurlStudio() {
           <select
             value={curlTarget}
             onChange={(e) => setCurlTarget(e.target.value as "fetch" | "axios" | "python")}
-            className="ml-auto rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-900"
+            className="sm:ml-auto shrink-0 whitespace-nowrap rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-900"
           >
             <option value="fetch">JavaScript fetch()</option>
             <option value="axios">Axios</option>

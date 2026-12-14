@@ -140,7 +140,7 @@ export function UnitFinanceStudio() {
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Compound Interest &amp; Loan EMI
           </h3>
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <label className="space-y-1">
               <span className="text-zinc-500">Principal</span>
               <input

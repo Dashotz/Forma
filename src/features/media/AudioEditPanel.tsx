@@ -9,7 +9,7 @@ import {
   type MediaOptions,
   type ToolId,
 } from "../../types/forma";
-import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
+import { WaveformTrimBar } from "./WaveformTrimBar";
 
 interface AudioEditPanelProps {
   tool: ToolId;
@@ -148,32 +148,27 @@ export function AudioEditPanel({
                   <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div className="rounded border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
                       <dt className="text-[10px] text-zinc-500">Sample Rate</dt>
-                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                        {(audioInfo.sampleRate / 1000).toFixed(1)} kHz
-                      </dd>
+                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{(audioInfo.sampleRate / 1000).toFixed(1)} kHz</dd>
                     </div>
                     <div className="rounded border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
                       <dt className="text-[10px] text-zinc-500">Channels</dt>
-                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                        {audioInfo.channels === 1 ? "Mono (1)" : audioInfo.channels === 2 ? "Stereo (2)" : `${audioInfo.channels} ch`}
-                      </dd>
+                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{audioInfo.channels === 1 ? "Mono (1)" : audioInfo.channels === 2 ? "Stereo (2)" : `${audioInfo.channels} ch`}</dd>
                     </div>
                     <div className="rounded border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
                       <dt className="text-[10px] text-zinc-500">Size</dt>
-                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                        {formatBytes(audioInfo.sizeBytes)}
-                      </dd>
+                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{formatBytes(audioInfo.sizeBytes)}</dd>
                     </div>
                     <div className="rounded border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
                       <dt className="text-[10px] text-zinc-500">Bit Depth</dt>
-                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                        {audioInfo.bitsPerSample ? `${audioInfo.bitsPerSample}-bit` : "Compressed"}
-                      </dd>
+                      <dd className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{audioInfo.bitsPerSample ? `${audioInfo.bitsPerSample}-bit` : "Compressed"}</dd>
                     </div>
                   </dl>
-                  <AudioWaveformCanvas
+                  <WaveformTrimBar
                     peaks={audioInfo.waveformPeaks}
                     durationSecs={audioInfo.durationSecs}
+                    trimStartSecs={media.trimStartSecs}
+                    trimEndSecs={media.trimEndSecs}
+                    onChangeTrim={(s, e) => patchMedia({ trimStartSecs: s, trimEndSecs: e })}
                   />
                 </>
               )
@@ -205,44 +200,8 @@ export function AudioEditPanel({
           )}
         </div>
 
-        {/* Trim & Fades */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Trim start (s)
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={0.1}
-              placeholder="0"
-              value={media.trimStartSecs ?? ""}
-              onChange={(e) =>
-                patchMedia({
-                  trimStartSecs: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Trim end (s)
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={0.1}
-              placeholder="End"
-              value={media.trimEndSecs ?? ""}
-              onChange={(e) =>
-                patchMedia({
-                  trimEndSecs: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
-            />
-          </div>
+        {/* Fades */}
+        <div className="grid grid-cols-2 gap-3 max-w-md">
           <div>
             <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
               Fade in (s)

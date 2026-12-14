@@ -1,6 +1,7 @@
 import { AlertCircle, Play, X } from "lucide-react";
 import { ConversionOptions } from "../../components/ConversionOptions";
 import { ConversionStatus } from "../../components/ConversionStatus";
+import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { FileDropzone } from "../../components/FileDropzone";
 import { FileList } from "../../components/FileList";
 import { DeveloperWorkspace } from "../developer/DeveloperWorkspace";
@@ -73,13 +74,19 @@ export function ToolWorkspace({
   if (tool.clientOnly) {
     return (
       <div className="mx-auto max-w-5xl">
-        <DeveloperWorkspace tool={tool.id} />
+        <ErrorBoundary resetKey={tool.id}>
+          <DeveloperWorkspace tool={tool.id} />
+        </ErrorBoundary>
       </div>
     );
   }
 
   if (capabilities.isMobile && tool.id === "pdf-to-images") {
-    return <MobilePdfToImages outputDir={outputDir} />;
+    return (
+      <ErrorBoundary resetKey={tool.id}>
+        <MobilePdfToImages outputDir={outputDir} />
+      </ErrorBoundary>
+    );
   }
 
   if (
@@ -88,7 +95,11 @@ export function ToolWorkspace({
       tool.id === "video-frames" ||
       tool.id === "video-extract-audio")
   ) {
-    return <MobileVideoStudio tool={tool.id} outputDir={outputDir} />;
+    return (
+      <ErrorBoundary resetKey={tool.id}>
+        <MobileVideoStudio tool={tool.id} outputDir={outputDir} />
+      </ErrorBoundary>
+    );
   }
 
   const isVisualTool =
@@ -100,6 +111,7 @@ export function ToolWorkspace({
     tool.id === "file-inspector";
 
   return (
+    <ErrorBoundary resetKey={tool.id}>
     <div
       className={`mx-auto space-y-4 ${isVisualTool ? "max-w-5xl" : "max-w-4xl"}`}
     >
@@ -200,6 +212,7 @@ export function ToolWorkspace({
         </div>
       )}
     </div>
+    </ErrorBoundary>
   );
 }
 

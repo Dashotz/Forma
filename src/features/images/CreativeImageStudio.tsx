@@ -2,8 +2,9 @@ import { CheckCircle2, Download, ExternalLink, FolderOpen, ImagePlus, Upload } f
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openOutputFile, revealInFolder, saveCapturedMedia } from "../../services/tauri";
 import type { OutputArtifact } from "../../types/forma";
+import { MagicEraserPanel } from "./MagicEraserPanel";
 
-type CreativeMode = "bg-remove" | "meme" | "watermark" | "redact";
+type CreativeMode = "bg-remove" | "meme" | "watermark" | "redact" | "eraser";
 type WatermarkPos = "tiled" | "center" | "bottom-right" | "top-right";
 
 interface RectBox {
@@ -250,7 +251,7 @@ export function CreativeImageStudio() {
     }
   }, [imgEl, renderToCanvas, compareSplit]);
 
-  const toNormCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const toNormCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = canvasRef.current!;
     const rect = c.getBoundingClientRect();
     return {
@@ -293,24 +294,16 @@ export function CreativeImageStudio() {
                 ["meme", "Meme Maker"],
                 ["watermark", "Image Watermark"],
                 ["redact", "Pixelate Redact"],
+                ["eraser", "Magic Eraser"],
               ] as const
             ).map(([m, label]) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                  mode === m
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
-                    : "border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
-                }`}
-              >
+              <button key={m} type="button" onClick={() => setMode(m)} className={`rounded-md border px-2.5 py-1 text-xs font-medium ${mode === m ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : "border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <div className="flex gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
               <Upload className="h-3.5 w-3.5" />
               <span>Choose Image</span>
               <input
@@ -386,7 +379,7 @@ export function CreativeImageStudio() {
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => loadImageFile(e.target.files?.[0], setWmImgEl)} />
                 </label>
               )}
-              <div className="flex gap-1 ml-auto">
+              <div className="flex flex-wrap gap-1 sm:ml-auto">
                 {(["bottom-right", "top-right", "center", "tiled"] as const).map((p) => (
                   <button key={p} type="button" onClick={() => setWmPos(p)} className={`rounded border px-2 py-1 capitalize ${wmPos === p ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : "border-zinc-200 dark:border-zinc-800"}`}>
                     {p.replace("-", " ")}
@@ -430,12 +423,12 @@ export function CreativeImageStudio() {
       </div>
 
       {saved && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
-          <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 truncate">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            Saved {saved.name}
+            <span className="truncate">Saved {saved.name}</span>
           </span>
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex flex-wrap gap-1.5 shrink-0">
             <button type="button" onClick={() => void revealInFolder(saved.path)} className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-900">
               <FolderOpen className="h-3 w-3" /> Folder
             </button>
@@ -446,49 +439,57 @@ export function CreativeImageStudio() {
         </div>
       )}
 
+      {mode === "eraser" ? (
+        <MagicEraserPanel imgEl={imgEl} onSaved={setSaved} />
+      ) : (
       <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50">
         {imgEl ? (
           <canvas
             ref={canvasRef}
-            onMouseDown={(e) => {
+            onPointerDown={(e) => {
               if (mode === "redact") {
+                e.currentTarget.setPointerCapture(e.pointerId);
                 const p = toNormCoords(e);
                 setDragStart(p);
                 setDragCurrent(p);
               }
             }}
-            onMouseMove={(e) => {
+            onPointerMove={(e) => {
               if (mode === "redact" && dragStart) {
                 setDragCurrent(toNormCoords(e));
               }
             }}
-            onMouseUp={(e) => {
+            onPointerUp={(e) => {
               if (mode === "redact" && dragStart) {
                 const end = toNormCoords(e);
-                setRedactBoxes((prev) => [
-                  ...prev,
-                  { x: dragStart.x, y: dragStart.y, w: end.x - dragStart.x, h: end.y - dragStart.y },
-                ]);
+                const w = Math.abs(end.x - dragStart.x);
+                const h = Math.abs(end.y - dragStart.y);
+                if (w > 0.01 && h > 0.01) {
+                  setRedactBoxes((prev) => [
+                    ...prev,
+                    {
+                      x: Math.min(dragStart.x, end.x),
+                      y: Math.min(dragStart.y, end.y),
+                      w,
+                      h,
+                    },
+                  ]);
+                }
                 setDragStart(null);
                 setDragCurrent(null);
               }
             }}
-            onMouseLeave={() => {
-              if (mode === "redact" && dragStart && dragCurrent) {
-                setRedactBoxes((prev) => [
-                  ...prev,
-                  { x: dragStart.x, y: dragStart.y, w: dragCurrent.x - dragStart.x, h: dragCurrent.y - dragStart.y },
-                ]);
-                setDragStart(null);
-                setDragCurrent(null);
-              }
+            onPointerCancel={() => {
+              setDragStart(null);
+              setDragCurrent(null);
             }}
-            className={`max-h-[28rem] max-w-full rounded shadow-sm ${mode === "redact" ? "cursor-crosshair" : ""}`}
+            className={`max-h-[28rem] max-w-full rounded shadow-sm ${mode === "redact" ? "cursor-crosshair touch-none select-none" : ""}`}
           />
         ) : (
           <p className="text-xs text-zinc-500">Choose an image above to begin editing.</p>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -12,7 +12,9 @@ use jobs::JobManager;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, State};
+#[cfg(desktop)]
+use tauri::{Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 pub const LAUNCH_CONTEXT_EVENT: &str = "forma://launch-context";
@@ -130,7 +132,10 @@ pub fn handle_maintenance_cli() -> bool {
 
 #[tauri::command]
 fn get_launch_context(state: State<'_, AppState>) -> LaunchContext {
-    let mut guard = state.launch_context.lock().unwrap();
+    let mut guard = state
+        .launch_context
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let current = guard.clone();
     // Consume once so reloading the UI doesn't re-import old launch files
     *guard = LaunchContext::default();
@@ -417,6 +422,7 @@ pub fn run() {
     let cleaned_on_boot = cleanup_stale_workspaces();
     let launch_context = parse_cli_args();
 
+    #[allow(unused_mut)]
     let mut builder = tauri::Builder::default();
 
     #[cfg(desktop)]
@@ -460,6 +466,7 @@ pub fn run() {
             file_commands::save_signed_pdf_cmd,
             file_commands::nup_pdf_cmd,
             file_commands::strip_office_metadata_cmd,
+            file_commands::remove_pdf_watermark_cmd,
             list_folder_files,
             start_job,
             cancel_job,

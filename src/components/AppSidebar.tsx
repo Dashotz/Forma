@@ -278,7 +278,7 @@ export function AppSidebar({
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-950/95 safe-pb"
         aria-label="Mobile navigation"
       >
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-6 px-2">
           {MOBILE_NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const selected = activeTool === null && activeSection === id;
             return (

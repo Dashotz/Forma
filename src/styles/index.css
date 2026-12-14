@@ -28,3 +28,39 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+
+/* Native-app mobile feel & zero 300ms tap delay */
+html,
+body,
+#root {
+  overscroll-behavior: none;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+label {
+  touch-action: manipulation;
+}
+
+/* Prevent toolbar/action buttons from crushing vertically or overflowing on mobile screens */
+@media (max-width: 640px) {
+  button.inline-flex,
+  label.inline-flex {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  main > div {
+    max-width: 100%;
+  }
+
+  main .rounded-lg,
+  main .rounded-xl {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}

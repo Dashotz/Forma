@@ -325,6 +325,21 @@ export function App() {
     return platformTools.filter((t) => t.category === activeSection);
   }, [activeSection, platformTools]);
 
+  useEffect(() => {
+    const w = window as unknown as { __formaHandleBack?: () => boolean };
+    w.__formaHandleBack = () => {
+      if (previewArtifact) { setPreviewArtifact(null); return true; }
+      if (paletteOpen) { setPaletteOpen(false); return true; }
+      if (activeToolId || activeSection !== "home") {
+        setActiveToolId(null);
+        setActiveSection("home");
+        return true;
+      }
+      return false;
+    };
+    return () => { delete w.__formaHandleBack; };
+  }, [previewArtifact, paletteOpen, activeToolId, activeSection]);
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-zinc-100/70 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <AppSidebar
@@ -350,7 +365,7 @@ export function App() {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 py-5 pb-20 md:px-6 md:py-6 md:pb-6"
+          className="flex-1 overflow-y-auto px-5 py-5 pb-24 md:px-6 md:py-6 md:pb-6"
         >
           {activeTool === null && activeSection === "settings" && (
             <SettingsPanel

@@ -14,6 +14,7 @@ import {
   inspectFiles,
 } from "../services/tauri";
 import { formatBytes, type OutputArtifact } from "../types/forma";
+import { PinchZoomViewport } from "./PinchZoomViewport";
 
 const PREVIEWABLE_EXTS = new Set([
   "pdf",
@@ -141,7 +142,7 @@ export function OutputPreviewModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               {artifact.name}
@@ -190,11 +191,14 @@ export function OutputPreviewModal({
               <span>Rendering local preview...</span>
             </div>
           ) : dataUrl ? (
-            <img
-              src={dataUrl}
-              alt={artifact.name}
-              className="max-h-[70vh] max-w-full rounded border border-zinc-200/80 bg-white object-contain shadow-xs dark:border-zinc-800"
-            />
+            <PinchZoomViewport className="h-full w-full">
+              <img
+                src={dataUrl}
+                alt={artifact.name}
+                draggable={false}
+                className="max-h-[70vh] max-w-full rounded border border-zinc-200/80 bg-white object-contain shadow-xs dark:border-zinc-800"
+              />
+            </PinchZoomViewport>
           ) : (
             <div className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
               <FileWarning className="h-6 w-6" strokeWidth={1.75} />

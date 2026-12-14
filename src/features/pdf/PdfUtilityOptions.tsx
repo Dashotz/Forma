@@ -1,5 +1,6 @@
 import { ImagePlus, X } from "lucide-react";
 import { pickFiles } from "../../services/tauri";
+import { PageRangeBar } from "./PageRangeBar";
 import type {
   CompressionLevel,
   JobOptions,
@@ -13,6 +14,7 @@ import type {
 interface PdfUtilityOptionsProps {
   tool: ToolId;
   options: JobOptions;
+  pageCount?: number | null;
   pillClass: (active: boolean) => string;
   update: (patch: Partial<JobOptions>) => void;
 }
@@ -20,6 +22,7 @@ interface PdfUtilityOptionsProps {
 export function PdfUtilityOptions({
   tool,
   options,
+  pageCount,
   pillClass,
   update,
 }: PdfUtilityOptionsProps) {
@@ -141,18 +144,13 @@ export function PdfUtilityOptions({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Pages (optional)
-            </label>
-            <input
-              type="text"
-              placeholder="All pages (e.g. 1-3)"
-              value={options.pageRanges ?? ""}
-              onChange={(e) => update({ pageRanges: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <PageRangeBar
+            pageCount={pageCount}
+            value={options.pageRanges ?? ""}
+            label="Pages (optional)"
+            placeholder="All pages (e.g. 1-3)"
+            onChange={(next) => update({ pageRanges: next })}
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -280,18 +278,13 @@ export function PdfUtilityOptions({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Pages (optional)
-            </label>
-            <input
-              type="text"
-              placeholder="All pages (e.g. 2-10)"
-              value={options.pageRanges ?? ""}
-              onChange={(e) => update({ pageRanges: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <PageRangeBar
+            pageCount={pageCount}
+            value={options.pageRanges ?? ""}
+            label="Pages (optional)"
+            placeholder="All pages (e.g. 2-10)"
+            onChange={(next) => update({ pageRanges: next })}
+          />
         </div>
       </div>
     );
@@ -326,18 +319,13 @@ export function PdfUtilityOptions({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Pages (optional)
-            </label>
-            <input
-              type="text"
-              placeholder="All pages (e.g. 1-3)"
-              value={options.pageRanges ?? ""}
-              onChange={(e) => update({ pageRanges: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <PageRangeBar
+            pageCount={pageCount}
+            value={options.pageRanges ?? ""}
+            label="Pages (optional)"
+            placeholder="All pages (e.g. 1-3)"
+            onChange={(next) => update({ pageRanges: next })}
+          />
         </div>
         <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           Runs 100% offline using Windows built-in OCR. Searchable PDF embeds an

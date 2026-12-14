@@ -12,22 +12,21 @@ Use only these verified numbers and strings. Never invent stats, user counts, or
 | --- | --- |
 | **Product Name** | Forma |
 | **Domain** | `https://localforma.com` |
-| **Live Release Version** | `v1.0.1` (`https://github.com/Dashotz/forma-releases/releases/tag/v1.0.1`) |
-| **Core Promise** | 59 offline file, PDF, image, audio, video, and developer tools in one native app. Zero cloud uploads. Zero tracking. |
+| **Live Release Version** | `v1.2.0` (`https://github.com/Dashotz/forma-releases/releases/tag/v1.2.0`) |
+| **Core Promise** | 60 offline file, PDF, scanner, image, audio, video, and developer tools in one native app. Zero cloud uploads. Zero tracking. |
 | **Tech Stack (App)** | Tauri 2, Rust, React, TypeScript, Tailwind CSS |
-| **Windows 1-Click Full (Recommended)** | `Forma_1.0.1_x64-full-setup.exe` — **61.00 MiB** — Windows 10 / 11 (64-bit, FFmpeg + built-in Office fallback included, zero extra installs) |
-| **Windows Full SHA-256** | `bb8b1cab5d1543db0e7911614e1a86513f6a941119f3b67603d68143d6fbcf8a` |
-| **Windows Lite Build** | `Forma_1.0.1_x64-setup.exe` — **4.55 MiB** — Windows 10 / 11 (64-bit, minimal footprint; auto-detects local FFmpeg/Office) |
-| **Windows Lite SHA-256** | `b62c0ba6d7f539fb13b7cc41809e1c020f96208de6156a6ae6ae70801adaf94d` |
-| **Android Build (Universal, Signed)** | `Forma_1.0.1_android.apk` — **79.86 MiB** — Android 7.0+ (v2/v3 signed, 58/59 tools offline, auto-saves to `Downloads/Forma/`) |
-| **Android SHA-256** | `8ac969f3424913b6905ab758b25d37cc987f8d7bff82b67d290fa438b3f1fc2b` |
-| **Next Staged Feature (`v1.1.0`)** | Document Scanner Studio (60th tool — camera/photo 4-corner perspective straightening, shadow-removal filters, multi-page PDF) — staged locally in `releases/v1.1.0/`, not yet published |
+| **Windows 1-Click Full (Recommended)** | `Forma_1.2.0_x64-full-setup.exe` — **61.02 MiB** — Windows 10 / 11 (64-bit, FFmpeg + built-in Office fallback included, zero extra installs) |
+| **Windows Full SHA-256** | `8b386d9da1626e863b848e11c8bd1abd6911c99e48fd5fe95a837b271b049efa` |
+| **Windows Lite Build** | `Forma_1.2.0_x64-setup.exe` — **4.57 MiB** — Windows 10 / 11 (64-bit, minimal footprint; auto-detects local FFmpeg/Office) |
+| **Windows Lite SHA-256** | `8b89aad0640052ef4df5e244ea6dce2a50eb000a87a7c3c336ef5632de3a1fa5` |
+| **Android Build (Universal, Signed)** | `Forma_1.2.0_android.apk` — **80.10 MiB** — Android 7.0+ (v2/v3 signed, native PDF/Video/Screen Recorder, 1 GB file import, auto-saves to `Downloads/Forma/`) |
+| **Android SHA-256** | `4ea77c7fd2ccffd24c62b2c0ba51dac2fe2a5c06d17cac19d8ec73c1d2b11066` |
 
-### Tool Inventory (59 Tools across 8 Categories)
-1. **PDF (15):** Merge, Split, Rotate (live preview), Organize, Compress, Watermark Text & Photo/Logo (live preview), Page Numbers (live preview), OCR Scanned PDF (300 DPI), Protect (AES-256), Unlock, PDF to Images, Images to PDF, Markdown to PDF, PDF Power Studio (Inspect, Strip Metadata, Bates, 2-Up/4-Up, Visual Diff, Strip Office Metadata), PDF Sign & Redact Studio.
-2. **Office (5):** Office to PDF, PDF to Word (Editable Reflow + Exact Visual), PDF to Excel, PDF to PowerPoint (including multi-PDF merge), CSV to Excel.
-3. **Images (7):** Convert Images (13 formats + Target KB), Resize (keeps animated GIFs moving), Crop & Filters Studio (live preview), Screenshot Mockup Studio, Creative Image Studio (BG Removal, Meme, Watermark, Pixelate Redact), Favicon & App Icon Studio, ID & Passport Photo Maker (2x2, 1x1, Passport, Visa + 4R sheet).
-4. **Media (11):** GIF Maker, GIF Frame Extractor, Audio Generator, Audio Editor & Inspector (Play preview + WAV/MP3/FLAC/OGG/M4A), Audio to WAV, Audio Joiner, Video Studio, Video Frames & Thumbnails, Extract Audio from Video, 60 FPS Screen & Camera PiP Recorder, Subtitle Studio (SRT/VTT).
+### Tool Inventory (60 Tools across 8 Categories)
+1. **PDF (16):** Document Scanner Studio (4-corner perspective warp, shadow-removal filters, 1-tap Compare Original for thermal receipts, multi-page PDF/JPEG, local folders & JSON Backup/Restore), Merge, Split (draggable page-range markers), Rotate (live preview + draggable page range), Organize, Compress, Watermark Text & Photo/Logo (live preview + draggable page range), Page Numbers (live preview + draggable page range), OCR Scanned PDF (300 DPI + draggable page range), Protect (AES-256), Unlock, PDF to Images (draggable page range), Images to PDF, Markdown to PDF, PDF Power Studio (Watermark Remover, Inspect, Strip Metadata, Bates, 2-Up/4-Up, Visual Diff, Strip Office Metadata), PDF Sign & Redact Studio (touch + mouse).
+2. **Office (5):** Office to PDF (with built-in offline Rust fallback), PDF to Word (Editable Reflow + Exact Visual), PDF to Excel, PDF to PowerPoint (including multi-PDF merge), CSV to Excel.
+3. **Images (7):** Convert Images (13 formats + Target KB), Resize (keeps animated GIFs moving), Crop & Filters Studio (live preview), Screenshot Mockup Studio, Creative Image Studio (Magic Eraser brush inpainting, BG Removal, Meme, Watermark, Pixelate Redact), Favicon & App Icon Studio, ID & Passport Photo Maker (2x2, 1x1, Passport, Visa + 4R sheet).
+4. **Media (11):** GIF Maker, GIF Frame Extractor, Audio Generator, Audio Editor & Inspector (draggable waveform trim markers + Play preview + WAV/MP3/FLAC/OGG/M4A), Audio to WAV, Audio Joiner, Video Studio (draggable timeline trim markers), Video Frames & Thumbnails (draggable frame scrubber), Extract Audio from Video (draggable timeline trim), Screen & Camera Recorder (60 FPS Desktop Camera Overlay + Native Android MediaProjection H.264/VP8 Screen Recorder with silent/mic modes, status-bar Stop auto-save, Preview before Save, and `.mp4`/`.webm`/`.wav`/`.m4a`/`.png`/`.jpg`/`.webp` format picker), Subtitle Studio (SRT/VTT).
 5. **Files (4):** ZIP Archive Studio, File Hasher (SHA-256/512/1/MD5), File Inspector & Hex Viewer, File Locker (AES-256-GCM `.fenc`).
 6. **Developer (9):** JSON & CSV Studio, Diff Checker, Regex Tester, Encoder & JWT Studio, Passwords/UUID/PII Redactor, Timestamp & Cron Helper, Code Formatter & cURL Converter, Subnet CIDR & chmod, Key Pairs & 2FA TOTP.
 7. **Text & Design (5):** Text & Social Counter, Live Markdown Studio, Color/WCAG/Gradients, QR Code Studio, Barcode & QR Scanner.
@@ -41,13 +40,13 @@ Use these concrete engineering facts to explain *why* someone should install For
 
 ### How the System Works (Plain English)
 - **Pure-Rust core engines:** PDF editing, image conversion/resizing, GIF creation/extraction, audio decoding/editing (`symphonia`), ZIP archives, hashing, and AES-256-GCM encryption run natively in compiled Rust—no browser upload limits, no file-size paywalls, no internet required.
-- **Native OS engines (zero bloat):** Uses Windows' built-in `Windows.Data.Pdf` & `Windows.Media.Ocr` (300 DPI with watermark suppression) on Windows, and Android's built-in `android.graphics.pdf.PdfRenderer` + `ContentResolver` + `MediaStore.Downloads` on Android.
+- **Native OS engines (zero bloat):** Uses Windows' built-in `Windows.Data.Pdf` & `Windows.Media.Ocr` (300 DPI with watermark suppression) on Windows, and Android's built-in `android.graphics.pdf.PdfRenderer`, `MediaProjection` H.264 screen recorder, `ContentResolver` (up to 1 GB files), and `MediaStore.Downloads` on Android.
 - **Zero-setup 1-click Full Edition & built-in fallbacks:** The Windows Full Edition bundles FFmpeg locally in `bin/` so Video tools work out-of-the-box on any new PC, and Office-to-PDF includes a built-in pure-Rust `.docx`/`.xlsx`/`.pptx` fallback when neither Microsoft Office nor LibreOffice is installed.
-- **Instant 60 FPS live previews:** PDF watermarks (text & photo/logo), page numbers, rotations, and Image Studio crops/filters render live on an in-memory canvas before you write a single file to disk.
+- **Visual, direct-manipulation controls:** Instant 60 FPS live previews for PDF watermarks, page numbers, rotations, and Image Studio crops/filters, plus touch- and mouse-friendly draggable markers for audio/video trimming, video frame scrubbing, and PDF page ranges, and document-only pinch-to-zoom on mobile.
 
 ### What Makes It Unique (Core Differentiators)
 1. **Low-resource, tiny footprint:**
-   - **4.53 MiB** Windows NSIS installer vs. 150–300 MB Electron apps that bundle an entire second Chrome browser.
+   - **4.57 MiB** Windows Lite NSIS installer (or **61.02 MiB** 1-click Full Edition with FFmpeg bundled) vs. 150–300 MB Electron apps that bundle an entire second Chrome browser.
    - Uses the preinstalled OS WebView2 + native Rust backend: low RAM usage, fast cold start, and **zero background services, updaters, or tray daemons** running when you close the app.
    - Installs per-user (`currentUser` mode)—**no Administrator / UAC prompt required**.
 2. **Windows Explorer right-click integration:**
@@ -56,7 +55,7 @@ Use these concrete engineering facts to explain *why* someone should install For
    - **Single-instance reuse:** Right-clicking another file opens inside your existing Forma window instead of spawning duplicate windows.
 3. **Desktop-first workflow speed:**
    - **Universal Drop:** Drop any file onto the Home screen to jump straight to matching tools.
-   - **Keyboard-driven:** `Ctrl+K` Command Palette (fuzzy search all 59 tools), `Ctrl+O` browse, `Ctrl+Enter` run, `Ctrl+V` paste clipboard images directly into studios.
+   - **Keyboard-driven:** `Ctrl+K` Command Palette (fuzzy search all 60 tools), `Ctrl+O` browse, `Ctrl+Enter` run, `Ctrl+V` paste clipboard images directly into studios.
    - **Batch Folder Import:** Queue up to 100 matching files from a folder in one click.
    - **In-App Preview Lightbox:** Inspect generated PDFs and images full-size with `←`/`→` page keys before leaving the app.
    - **Pinned Favorites:** Keep your daily tools pinned at the top of the workspace.
@@ -102,7 +101,7 @@ Generic AI websites fail because they copy the same noisy SaaS template. Enforce
 - **No 3-column "icon inside a colored circle" feature grids.**
 - **No stock illustrations, 3D cartoon renders, or fake customer logos/testimonials.**
 - **No hype copy.** Ban these words completely: *revolutionary, seamless, supercharge, next-gen, unleash, empower, game-changer, effortless, all-in-one powerhouse*.
-- **Write facts, not adjectives.** Write `"4.53 MiB installer. Runs with Wi-Fi off."` instead of `"Blazingly fast, ultra-lightweight privacy powerhouse."`
+- **Write facts, not adjectives.** Write `"4.57 MiB Lite installer. Runs with Wi-Fi off."` instead of `"Blazingly fast, ultra-lightweight privacy powerhouse."`
 - **Show the real product.** Use 1–2 crisp screenshots of Forma itself (e.g., Watermark Live Preview or Home Universal Drop) framed cleanly on a solid neutral surface—never tilted 3D mockups.
 - **Restrained color palette:**
   - Light mode (default): `#FAF9F7` warm paper background, `#FFFFFF` elevated surface, `#141413` ink text, `#5C5B57` secondary text, `#18181B` primary button, **one** crisp functional accent (`#1D4ED8` cobalt or `#C2410C` burnt orange—pick one and stick to it).
@@ -181,36 +180,36 @@ Before adding any library, component, or line of JS, check from Rung 1 down and 
 Keep the entire site to **one clean page** with 6 focused sections. No filler.
 
 ### Section 1: Minimal Top Bar (`<header>`)
-- Left: Forma wordmark + `v1.0.1` monospace tag.
+- Left: Forma wordmark + `v1.2.0` monospace tag.
 - Right: 4 plain links (`Features`, `Tools`, `Security`, `Install`) + theme toggle button.
 - Sticky only if subtle (`1px` bottom hairline), height `56px`.
 
 ### Section 2: Hero + Direct Download Block
-- **Headline (left-aligned):** `59 file tools. Zero uploads.`
+- **Headline (left-aligned):** `60 file tools. Zero uploads.`
 - **Subcopy (max 2 lines):** `Convert PDFs, Office docs, images, audio, and video locally on Windows and Android. 1-click offline setup, right-click File Explorer support, works with Wi-Fi off.`
 - **Primary Download Row (2 side-by-side cards, stacked on mobile):**
   1. **Windows Installer (`.exe`)**
-     - Primary Button: `Download for Windows (Full)` → links to `https://github.com/Dashotz/forma-releases/releases/download/v1.0.1/Forma_1.0.1_x64-full-setup.exe`
-     - Secondary inline link: `Prefer Lite (4.55 MiB, no FFmpeg)?` → links to `Forma_1.0.1_x64-setup.exe`
-     - Metadata line (monospace): `v1.0.1 · 61.00 MiB (Full) / 4.55 MiB (Lite) · Windows 10/11 (64-bit) · No admin needed`
+     - Primary Button: `Download for Windows (Full)` → links to `https://github.com/Dashotz/forma-releases/releases/download/v1.2.0/Forma_1.2.0_x64-full-setup.exe`
+     - Secondary inline link: `Prefer Lite (4.57 MiB, no FFmpeg)?` → links to `Forma_1.2.0_x64-setup.exe`
+     - Metadata line (monospace): `v1.2.0 · 61.02 MiB (Full) / 4.57 MiB (Lite) · Windows 10/11 (64-bit) · No admin needed`
      - One-click `Copy SHA-256` button (swaps label to `Copied` for 1.5s)
   2. **Android App (`.apk`)**
-     - Button: `Download for Android` → links to `https://github.com/Dashotz/forma-releases/releases/download/v1.0.1/Forma_1.0.1_android.apk`
-     - Metadata line (monospace): `v1.0.1 · 79.86 MiB · Android 7.0+ (Universal, Signed) · Saves to Downloads/Forma`
+     - Button: `Download for Android` → links to `https://github.com/Dashotz/forma-releases/releases/download/v1.2.0/Forma_1.2.0_android.apk`
+     - Metadata line (monospace): `v1.2.0 · 80.10 MiB · Android 7.0+ (Universal, Signed) · Saves to Downloads/Forma`
      - One-click `Copy SHA-256` button
 - **Visual:** Directly below, embed the crisp dark-mode demo video (`forma-demo.webm`, `autoplay loop muted playsinline`, poster `forma-live-preview.png`) with the layered hairline frame. No floating badges over the video.
 
 ### Section 3: Why Forma (6-Cell Typographic Spec Grid — No Icon Circles)
 A clean 3x2 hairline-bordered grid (bold title + 1-sentence concrete fact):
-1. **4.53 MiB, low memory** — Native Rust + OS WebView2 instead of a 200 MB Electron browser; zero background processes when closed.
+1. **4.57 MiB Lite, low memory** — Native Rust + OS WebView2 instead of a 200 MB Electron browser; zero background processes when closed (or 61.02 MiB Full with FFmpeg built in).
 2. **Right-click in File Explorer** — Right-click any supported file on Windows to send it straight into Forma (per-user `HKCU`, no admin rights, single-instance reuse).
 3. **100% offline by architecture** — Strict `default-src 'self'` CSP, zero cloud queues, zero accounts, zero telemetry.
 4. **Instant live previews** — See PDF watermarks, page numbers, rotations, and image crops/filters update at 60 FPS before saving.
 5. **Fast desktop workflows** — Universal Drop, `Ctrl+K` Command Palette, `Ctrl+V` clipboard paste, Batch Folder Import (up to 100 files), and full-size Output Lightbox.
 6. **No bundled bloat** — Pure Rust for PDFs, images, audio, and archives; auto-detects your local Office or FFmpeg only when you use those tools.
 
-### Section 4: Searchable 59-Tool Index
-- Simple category filter pills (`All (59)`, `PDF (15)`, `Office (5)`, `Images (7)`, `Media (11)`, `Files (4)`, `Developer (9)`, `Text & Design (5)`, `Business (3)`) + a plain filter input (`Filter tools...`).
+### Section 4: Searchable 60-Tool Index
+- Simple category filter pills (`All (60)`, `PDF (16)`, `Office (5)`, `Images (7)`, `Media (11)`, `Files (4)`, `Developer (9)`, `Text & Design (5)`, `Business (3)`) + a plain filter input (`Filter tools...`).
 - Compact 2-column or 3-column list showing **Tool Name** + **1-line plain description** (e.g., `Watermark PDF — Stamp text or PNG logos with live preview.`).
 - Implemented with ~25 lines of vanilla JS toggling `hidden` attributes—instant response, zero framework overhead.
 
@@ -231,18 +230,18 @@ Crucial for unsigned indie `.exe` and `.apk` files. Use native `<details>` block
      2. In Windows SmartScreen: `More info → Run anyway`.
 2. **Android APK Install Steps:**
    - Exact 3 steps:
-     1. Download `Forma_1.0.1_android.apk`.
+     1. Download `Forma_1.2.0_android.apk`.
      2. Tap the file and allow **Install unknown apps** for your browser/file manager.
      3. Tap **Install**. Converted files automatically save to `Downloads/Forma/`.
 3. **Verify Your Download (SHA-256):**
    - Exact PowerShell command with a one-click Copy button:
      ```powershell
-     Get-FileHash .\Forma_1.0.1_x64-full-setup.exe -Algorithm SHA256
+     Get-FileHash .\Forma_1.2.0_x64-full-setup.exe -Algorithm SHA256
      ```
    - Display all 3 full SHA-256 hashes in monospace + link to `SHA256SUMS.txt`.
 
 ### Footer (`<footer>`)
-- Single horizontal row: `Forma v1.0.1` · `Built with Tauri 2 & Rust` · `No cookies, no analytics.` · Link to `Dashotz/forma-releases` / `SHA256SUMS.txt`.
+- Single horizontal row: `Forma v1.2.0` · `Built with Tauri 2 & Rust` · `No cookies, no analytics.` · Link to `Dashotz/forma-releases` / `SHA256SUMS.txt`.
 
 ---
 
@@ -258,7 +257,7 @@ Apply the same modularity discipline that Forma uses in its own repo—no 1,500-
 ### Modularity Rules
 - **300-line hard limit per file** (target 60–200 lines). Split by responsibility before any component or stylesheet grows past 300 lines.
 - **One job per file:** Layout sections, reusable UI primitives, hooks, styles, and static data stay separated.
-- **Single source of truth for releases:** Store version numbers, download URLs, file sizes, and SHA-256 hashes in `src/data/releases.ts` (and the 59 tools in `src/data/tools.ts`). Shipping `v0.2.0` edits **one** file, never hunting through JSX.
+- **Single source of truth for releases:** Store version numbers, download URLs, file sizes, and SHA-256 hashes in `src/data/releases.ts` (and the 60 tools in `src/data/tools.ts`). Shipping a new release edits **one** file, never hunting through JSX.
 - **Zero inline `<style>` or `dangerouslySetInnerHTML`:** Keeps strict CSP (`script-src 'self'; style-src 'self'`) enforceable without `'unsafe-inline'`.
 - **Keep components pure:** Pass typed props; isolate browser side-effects (`localStorage`, `navigator.clipboard`, `matchMedia`) into tiny hooks under `src/hooks/`.
 
@@ -274,9 +273,11 @@ website/
 │   ├── SHA256SUMS.txt            # Plaintext checksums mirrored from GitHub Release
 │   ├── favicon.svg               # Crisp vector app icon
 │   └── assets/
-│       ├── forma-demo.webm       # 20s dark-mode demo video (1280x800, autoplay muted loop)
-│       ├── forma-home.png        # Real dark-mode Home screenshot (1280x800)
-│       └── forma-live-preview.png # Real dark-mode Watermark live preview (1280x800)
+│       ├── forma-demo.webm           # Dark-mode full workflow demo video (1280x800, autoplay muted loop)
+│       ├── forma-scanner-demo.webm   # Dark-mode Document Scanner Studio walkthrough video
+│       ├── forma-home.png            # Real dark-mode Home screenshot (1280x800)
+│       ├── forma-live-preview.png    # Real dark-mode Watermark live preview (1280x800)
+│       └── forma-scanner-preview.png # Real dark-mode Document Scanner screenshot (1280x800)
 └── src/
     ├── main.tsx                  # React root mount (~15 lines)
     ├── App.tsx                   # Page composition of the 6 sections (~60 lines)
@@ -288,7 +289,7 @@ website/
     ├── data/
     │   ├── releases.ts           # Typed release config: version, URLs, sizes, SHA-256s
     │   ├── features.ts           # Typed "Why Forma" 6-cell spec grid & security rows
-    │   └── tools.ts              # Typed 59-tool catalog across 8 categories
+    │   └── tools.ts              # Typed 60-tool catalog across 8 categories
     ├── hooks/
     │   ├── useTheme.ts           # Light/dark toggle + prefers-color-scheme + localStorage
     │   └── useClipboard.ts       # Copy SHA-256 / PowerShell with 1.5s copied state
@@ -296,7 +297,7 @@ website/
         ├── TopBar.tsx            # Minimal sticky header + theme toggle
         ├── HeroDownloads.tsx     # Headline + Windows/Android cards + product screenshot
         ├── SpecGrid.tsx          # 6-cell "Why Forma" hairline typographic grid
-        ├── ToolCatalog.tsx       # Category filter pills + instant search over 59 tools
+        ├── ToolCatalog.tsx       # Category filter pills + instant search over 60 tools
         ├── SecuritySection.tsx   # Plain technical breakdown of app security layers
         ├── InstallVerify.tsx     # Native <details> SmartScreen, APK, & SHA-256 guide
         └── Footer.tsx            # Single-row footer with links & no-tracking notice
@@ -305,7 +306,7 @@ website/
 ### Recommended Hosting & Domain (`localforma.com`)
 - **Website:** Run `npm run build` and deploy `dist/` to **Cloudflare Pages** (recommended—free, automatic HTTPS, custom domain `localforma.com` + `www` redirect, and native `public/_headers` support) or **GitHub Pages**.
 - **Canonical & SEO (`index.html`):** Set `<link rel="canonical" href="https://localforma.com/" />`, `og:url` to `https://localforma.com/`, and `og:image` to `https://localforma.com/assets/forma-live-preview.png`.
-- **Binaries:** Host `Forma_1.0.1_x64-full-setup.exe`, `Forma_1.0.1_x64-setup.exe`, `Forma_1.0.1_android.apk`, and `SHA256SUMS.txt` on **GitHub Releases** (`https://github.com/Dashotz/forma-releases/releases/tag/v1.0.1`), and point `src/data/releases.ts` directly to those release URLs.
+- **Binaries:** Host `Forma_1.2.0_x64-full-setup.exe`, `Forma_1.2.0_x64-setup.exe`, `Forma_1.2.0_android.apk`, and `SHA256SUMS.txt` on **GitHub Releases** (`https://github.com/Dashotz/forma-releases/releases/tag/v1.2.0`), and point `src/data/releases.ts` directly to those release URLs.
 
 ---
 
@@ -316,7 +317,7 @@ Before publishing, verify every box:
 - [ ] No source file exceeds 300 lines; `tsc --noEmit` passes with zero errors; release metadata lives only in `src/data/releases.ts` and tool rows in `src/data/tools.ts`.
 - [ ] Zero unnecessary dependencies (only React + Vite + TypeScript; no Framer Motion, GSAP, or heavy UI kits).
 - [ ] Zero inline `<script>` / `<style>` blocks or `dangerouslySetInnerHTML` (passes strict `script-src 'self'; style-src 'self'` CSP).
-- [ ] All download links point to `Dashotz/forma-releases` `v1.0.1` and match exact file sizes (`61.00 MiB` Full `.exe`, `4.55 MiB` Lite `.exe`, `79.86 MiB` `.apk`).
+- [ ] All download links point to `Dashotz/forma-releases` `v1.2.0` and match exact file sizes (`61.02 MiB` Full `.exe`, `4.57 MiB` Lite `.exe`, `80.10 MiB` `.apk`).
 - [ ] Both SHA-256 hashes on the page match `SHA256SUMS.txt` character-for-character.
 - [ ] Security section accurately states CSP, `currentUser` / `HKCU` no-admin install, magic-byte validation, Zip Slip guards, and AES-256-GCM encryption.
 - [ ] Website deploys with `_headers` (strict CSP, `nosniff`, `no-referrer`) and zero third-party network requests.

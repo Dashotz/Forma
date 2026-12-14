@@ -30,9 +30,20 @@ fn extract_tag_text(xml: &str, open_tag: &str, close_tag: &str) -> Vec<String> {
     let mut rest = xml;
     while let Some(pos) = rest.find(open_tag) {
         let after = &rest[pos + open_tag.len()..];
+        // Enforce exact tag boundary so "<w:t" never matches "<w:tbl>", "<w:tr>", "<w:tc>", or "<w:tab/>",
+        // and "<a:t" never matches "<a:txBody>".
+        let next_byte = after.as_bytes().first().copied();
+        if !matches!(next_byte, Some(b'>' | b' ' | b'\t' | b'\n' | b'\r')) {
+            rest = after;
+            continue;
+        }
         let Some(gt) = after.find('>') else {
             break;
         };
+        if gt > 0 && after.as_bytes()[gt - 1] == b'/' {
+            rest = &after[gt + 1..];
+            continue;
+        }
         let body = &after[gt + 1..];
         let Some(end) = body.find(close_tag) else {
             break;
@@ -100,17 +111,23 @@ fn extract_xlsx_markdown(src_path: &Path) -> ConversionResult<String> {
         })
         .unwrap_or_default();
 
-    let mut sheet_names: Vec<String> = (0..archive.len())
+    let mut sheet_entries: Vec<(usize, String)> = (0..archive.len())
         .filter_map(|i| {
             let name = archive.by_index(i).ok()?.name().to_string();
             if name.starts_with("xl/worksheets/sheet") && name.ends_with(".xml") {
-                Some(name)
+                let num = name
+                    .trim_start_matches("xl/worksheets/sheet")
+                    .trim_end_matches(".xml")
+                    .parse::<usize>()
+                    .unwrap_or(usize::MAX);
+                Some((num, name))
             } else {
                 None
             }
         })
         .collect();
-    sheet_names.sort();
+    sheet_entries.sort_by_key(|(n, _)| *n);
+    let sheet_names: Vec<String> = sheet_entries.into_iter().map(|(_, n)| n).collect();
 
     let mut md = String::new();
     for (idx, sname) in sheet_names.iter().enumerate() {
@@ -249,4 +266,24 @@ pub fn convert_ooxml_to_pdf_builtin(
                 "Built-in Office-to-PDF fallback produced no output.".to_string(),
             )
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extract_tag_text;
+
+    #[test]
+    fn extract_tag_text_respects_tag_boundaries_for_tables_and_slides() {
+        let docx_xml = r#"<w:tbl><w:tr><w:tc><w:p><w:r><w:tab/><w:t xml:space="preserve">Hello &amp; World</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"#;
+        assert_eq!(
+            extract_tag_text(docx_xml, "<w:t", "</w:t>"),
+            vec!["Hello & World"]
+        );
+
+        let pptx_xml = r#"<a:txBody><a:p><a:r><a:t>Slide One</a:t></a:r></a:p></a:txBody>"#;
+        assert_eq!(
+            extract_tag_text(pptx_xml, "<a:t", "</a:t>"),
+            vec!["Slide One"]
+        );
+    }
 }

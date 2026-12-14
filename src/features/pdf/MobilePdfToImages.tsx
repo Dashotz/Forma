@@ -1,9 +1,11 @@
-import { CheckCircle2, FileImage, Upload } from "lucide-react";
+import { CheckCircle2, ExternalLink, FileImage, FolderOpen, Upload } from "lucide-react";
 import { useState } from "react";
 import {
   formatFriendlyFileError,
   getAndroidPdfBridge,
+  openOutputFile,
   pickFiles,
+  revealInFolder,
   saveCapturedMedia,
 } from "../../services/tauri";
 
@@ -30,6 +32,7 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
   const [dpi, setDpi] = useState<DpiPreset>(150);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [lastSavedPath, setLastSavedPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const pickPdf = async () => {
@@ -68,15 +71,18 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
     const baseName = (pdfPath.split(/[\\/]/).pop() ?? "document").replace(/\.pdf$/i, "");
     try {
       let savedCount = 0;
+      let firstPath: string | null = null;
       for (let page = 1; page <= pageCount; page++) {
         setStatus(`Rendering page ${page} of ${pageCount} (${dpi} DPI)...`);
         const dataUrl = bridge.renderPageBase64(pdfPath, page, maxDim, format);
         if (!dataUrl) continue;
         const bytes = dataUrlToBytes(dataUrl);
-        await saveCapturedMedia(bytes, format, `${baseName}_page_${page}`, outputDir);
+        const art = await saveCapturedMedia(bytes, format, `${baseName}_page_${page}`, outputDir);
+        if (!firstPath) firstPath = art.path;
         savedCount++;
       }
-      setStatus(`Saved ${savedCount} ${format.toUpperCase()} image(s) locally.`);
+      setLastSavedPath(firstPath);
+      setStatus(`Saved ${savedCount} ${format.toUpperCase()} image(s) to Downloads/Forma.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDF to Images export failed.");
     } finally {
@@ -108,7 +114,7 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {(["png", "jpg", "webp"] as OutFormat[]).map((f) => (
                 <button
                   key={f}
@@ -120,7 +126,7 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
                 </button>
               ))}
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {([96, 150, 300] as DpiPreset[]).map((d) => (
                 <button
                   key={d}
@@ -143,9 +149,23 @@ export function MobilePdfToImages({ outputDir = null }: MobilePdfToImagesProps) 
             {busy ? "Exporting..." : `Export ${pageCount} Page(s) as ${format.toUpperCase()}`}
           </button>
           {status && (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{status}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 break-words">{status}</span>
+              </div>
+              {lastSavedPath && !busy && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onClick={() => void revealInFolder(lastSavedPath)} className="inline-flex h-7 items-center gap-1 rounded border border-emerald-400/40 bg-white/80 px-2 text-[11px] font-medium text-emerald-800 dark:bg-zinc-900 dark:text-emerald-200">
+                    <FolderOpen className="h-3 w-3" />
+                    <span>Folder</span>
+                  </button>
+                  <button type="button" onClick={() => void openOutputFile(lastSavedPath)} className="inline-flex h-7 items-center gap-1 rounded border border-emerald-400/40 bg-white/80 px-2 text-[11px] font-medium text-emerald-800 dark:bg-zinc-900 dark:text-emerald-200">
+                    <ExternalLink className="h-3 w-3" />
+                    <span>Open</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {error && (

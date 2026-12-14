@@ -15,6 +15,7 @@ mod security;
 mod sign_redact;
 mod split;
 mod watermark;
+mod watermark_remove;
 #[cfg(windows)]
 mod windows_renderer;
 
@@ -62,3 +63,4 @@ pub use security::{protect_pdf, unlock_pdf};
 pub use sign_redact::{nup_pdf, save_flattened_pdf_pages};
 pub use split::split_pdf;
 pub use watermark::watermark_pdf;
+pub use watermark_remove::{remove_pdf_watermark, WatermarkRemovalReport};

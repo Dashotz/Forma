@@ -1,57 +1,11 @@
-use crate::common::{validate_pdf_input, validate_pdf_output};
+use crate::common::{materialize_inherited_attrs, validate_pdf_input, validate_pdf_output};
 use conversion_core::{
     finalize_output, unique_output_path, CancellationToken, ConversionError, ConversionResult,
     JobOptions, JobState, OutputArtifact, PageInstruction, ProgressReporter, TempWorkspace,
 };
-use lopdf::{Document, Object, ObjectId};
+use lopdf::Object;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-
-/// Materialize inheritable page attributes (MediaBox, CropBox, Resources, Rotate)
-/// onto a leaf page dictionary before reparenting it directly under the root /Pages node.
-fn materialize_inherited_attrs(doc: &mut Document, page_id: ObjectId) {
-    const INHERITABLE_KEYS: [&[u8]; 4] = [b"MediaBox", b"CropBox", b"Resources", b"Rotate"];
-    let mut missing: Vec<(&[u8], Object)> = Vec::new();
-
-    for key in INHERITABLE_KEYS {
-        let already_on_page = doc
-            .get_object(page_id)
-            .ok()
-            .and_then(|o| o.as_dict().ok())
-            .is_some_and(|d| d.has(key));
-        if already_on_page {
-            continue;
-        }
-
-        let mut parent_id = doc
-            .get_object(page_id)
-            .ok()
-            .and_then(|o| o.as_dict().ok())
-            .and_then(|d| d.get(b"Parent").ok())
-            .and_then(|o| o.as_reference().ok());
-
-        for _ in 0..16 {
-            let Some(pid) = parent_id else { break };
-            let Ok(Object::Dictionary(pdict)) = doc.get_object(pid) else {
-                break;
-            };
-            if let Ok(val) = pdict.get(key) {
-                missing.push((key, val.clone()));
-                break;
-            }
-            parent_id = pdict
-                .get(b"Parent")
-                .ok()
-                .and_then(|o| o.as_reference().ok());
-        }
-    }
-
-    if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
-        for (key, val) in missing {
-            page_dict.set(key, val);
-        }
-    }
-}
 
 /// Reorder, rotate, or delete individual pages of a PDF according to `options.page_instructions`.
 pub fn organize_pdf(

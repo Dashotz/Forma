@@ -1,3 +1,4 @@
+import { PageRangeBar } from "./PageRangeBar";
 import type {
   ImageTargetFormat,
   JobOptions,
@@ -10,6 +11,7 @@ import type {
 interface PdfCoreOptionsProps {
   tool: ToolId;
   options: JobOptions;
+  pageCount?: number | null;
   pillClass: (active: boolean) => string;
   update: (patch: Partial<JobOptions>) => void;
 }
@@ -17,6 +19,7 @@ interface PdfCoreOptionsProps {
 export function PdfCoreOptions({
   tool,
   options,
+  pageCount,
   pillClass,
   update,
 }: PdfCoreOptionsProps) {
@@ -80,18 +83,13 @@ export function PdfCoreOptions({
               ))}
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Pages (optional)
-            </label>
-            <input
-              type="text"
-              placeholder="All pages (e.g. 1-3, 5)"
-              value={options.pageRanges ?? ""}
-              onChange={(e) => update({ pageRanges: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <PageRangeBar
+            pageCount={pageCount}
+            value={options.pageRanges ?? ""}
+            label="Pages (optional)"
+            placeholder="All pages (e.g. 1-3, 5)"
+            onChange={(next) => update({ pageRanges: next })}
+          />
         </div>
       </div>
     );
@@ -235,18 +233,13 @@ export function PdfCoreOptions({
         </div>
 
         {(options.splitMode ?? "allpages") === "ranges" && (
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Page ranges (each comma-separated entry creates a file)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. 1-3, 4-6, 8"
-              value={options.pageRanges ?? ""}
-              onChange={(e) => update({ pageRanges: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <PageRangeBar
+            pageCount={pageCount}
+            value={options.pageRanges ?? ""}
+            label="Page ranges (comma-separated entries create separate files)"
+            placeholder="e.g. 1-3, 4-6, 8"
+            onChange={(next) => update({ pageRanges: next })}
+          />
         )}
       </div>
     );
@@ -273,18 +266,13 @@ export function PdfCoreOptions({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-            Pages (optional)
-          </label>
-          <input
-            type="text"
-            placeholder="All pages (e.g. 1, 3-5)"
-            value={options.pageRanges ?? ""}
-            onChange={(e) => update({ pageRanges: e.target.value })}
-            className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-          />
-        </div>
+        <PageRangeBar
+          pageCount={pageCount}
+          value={options.pageRanges ?? ""}
+          label="Pages (optional)"
+          placeholder="All pages (e.g. 1, 3-5)"
+          onChange={(next) => update({ pageRanges: next })}
+        />
       </div>
     );
   }

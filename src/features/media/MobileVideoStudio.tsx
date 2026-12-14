@@ -1,5 +1,7 @@
 import { CheckCircle2, Download, Film, Scissors, Upload, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { TimelinePointBar } from "./TimelinePointBar";
+import { WaveformTrimBar } from "./WaveformTrimBar";
 import { saveCapturedMedia } from "../../services/tauri";
 import type { ToolId } from "../../types/forma";
 
@@ -100,14 +102,21 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
     setBusy(true);
     setError(null);
     try {
-      v.currentTime = frameTime;
-      await new Promise<void>((res) => {
-        const onSeek = () => {
-          v.removeEventListener("seeked", onSeek);
-          res();
-        };
-        v.addEventListener("seeked", onSeek);
-      });
+      if (Math.abs(v.currentTime - frameTime) >= 0.05) {
+        v.currentTime = frameTime;
+        await new Promise<void>((res) => {
+          const timer = window.setTimeout(() => {
+            v.removeEventListener("seeked", onSeek);
+            res();
+          }, 1500);
+          const onSeek = () => {
+            window.clearTimeout(timer);
+            v.removeEventListener("seeked", onSeek);
+            res();
+          };
+          v.addEventListener("seeked", onSeek);
+        });
+      }
       const c = document.createElement("canvas");
       c.width = v.videoWidth || 1280;
       c.height = v.videoHeight || 720;
@@ -127,16 +136,16 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
     setBusy(true);
     setError(null);
     setStatus("Decoding audio track locally...");
+    const ctx = new AudioContext();
     try {
       const arr = await file.arrayBuffer();
-      const ctx = new AudioContext();
       const decoded = await ctx.decodeAudioData(arr);
-      await ctx.close();
       const wav = encodeWavPcm16(decoded);
       await saveBytes(wav, "wav", "_audio");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not decode audio track from this video.");
     } finally {
+      void ctx.close();
       setBusy(false);
     }
   };
@@ -264,16 +273,21 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
 
           {tool === "video-edit" && (
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-zinc-500">Start (sec)</span>
-                  <input type="number" min={0} max={duration} step={0.1} value={startSec} onChange={(e) => setStartSec(Number(e.target.value))} className="w-full rounded border border-zinc-300 bg-transparent px-2 py-1.5 dark:border-zinc-700" />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-zinc-500">End (sec)</span>
-                  <input type="number" min={0} max={duration} step={0.1} value={endSec} onChange={(e) => setEndSec(Number(e.target.value))} className="w-full rounded border border-zinc-300 bg-transparent px-2 py-1.5 dark:border-zinc-700" />
-                </label>
-              </div>
+              {duration > 0 && (
+                <WaveformTrimBar
+                  variant="video"
+                  durationSecs={duration}
+                  trimStartSecs={startSec > 0 ? startSec : undefined}
+                  trimEndSecs={endSec > 0 && endSec < duration ? endSec : undefined}
+                  onChangeTrim={(s, e) => {
+                    setStartSec(s ?? 0);
+                    setEndSec(e ?? Math.round(duration * 10) / 10);
+                  }}
+                  onScrub={(sec) => {
+                    if (videoRef.current) videoRef.current.currentTime = sec;
+                  }}
+                />
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {(["original", "1:1", "9:16", "16:9", "4:5"] as CropPreset[]).map((c) => (
                   <button key={c} type="button" onClick={() => setCrop(c)} className={`rounded-md px-2.5 py-1 font-medium ${crop === c ? "bg-indigo-600 text-white" : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"}`}>
@@ -312,11 +326,15 @@ export function MobileVideoStudio({ tool, outputDir = null }: MobileVideoStudioP
 
           {tool === "video-frames" && (
             <div className="space-y-3 text-xs">
-              <div className="flex justify-between text-zinc-500">
-                <span>Frame timestamp</span>
-                <span>{frameTime.toFixed(1)}s / {duration.toFixed(1)}s</span>
-              </div>
-              <input type="range" min={0} max={Math.max(0.1, duration)} step={0.1} value={frameTime} onChange={(e) => { const t = Number(e.target.value); setFrameTime(t); if (videoRef.current) videoRef.current.currentTime = t; }} className="w-full accent-indigo-600" />
+              <TimelinePointBar
+                durationSecs={Math.max(0.1, duration)}
+                valueSecs={frameTime}
+                label="Drag marker to scrub frame"
+                onChange={(t) => {
+                  setFrameTime(t);
+                  if (videoRef.current) videoRef.current.currentTime = t;
+                }}
+              />
               <button type="button" disabled={busy} onClick={() => void runExtractFrame()} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
                 <Film className="h-4 w-4" />
                 {busy ? "Capturing..." : "Save Frame as PNG"}

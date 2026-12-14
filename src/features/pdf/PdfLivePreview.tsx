@@ -1,5 +1,6 @@
 import { Eye, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PinchZoomViewport } from "../../components/PinchZoomViewport";
 import { getFileThumbnail, getPdfPageThumbnail } from "../../services/tauri";
 import type { FileInfo, JobOptions, ToolId } from "../../types/forma";
 
@@ -29,7 +30,8 @@ export function PdfLivePreview({
     }
     let cancelled = false;
     setLoading(true);
-    void getPdfPageThumbnail(filePath, 1, 900)
+    const previewDim = typeof window !== "undefined" && window.innerWidth < 768 ? 640 : 900;
+    void getPdfPageThumbnail(filePath, 1, previewDim)
       .then((dataUrl) => {
         if (cancelled || !dataUrl) {
           if (!cancelled) setLoading(false);
@@ -215,10 +217,12 @@ export function PdfLivePreview({
             <span>Rendering live preview...</span>
           </div>
         ) : pageImg ? (
-          <canvas
-            ref={canvasRef}
-            className="max-h-80 max-w-full rounded border border-zinc-300 bg-white shadow-sm dark:border-zinc-700"
-          />
+          <PinchZoomViewport className="w-full">
+            <canvas
+              ref={canvasRef}
+              className="max-h-80 max-w-full rounded border border-zinc-300 bg-white shadow-sm dark:border-zinc-700"
+            />
+          </PinchZoomViewport>
         ) : (
           <span className="text-xs text-zinc-400">Preview unavailable for this PDF.</span>
         )}

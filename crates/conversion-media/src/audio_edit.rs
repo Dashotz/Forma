@@ -140,6 +140,12 @@ fn apply_audio_pipeline(
         let thresh = media.silence_threshold_db.unwrap_or(-38.0);
         let min_dur = media.silence_min_secs.unwrap_or(0.5);
         samples = remove_silent_sections(&samples, channels, sample_rate, thresh, min_dur);
+        if samples.is_empty() {
+            return Err(ConversionError::InvalidOptions(
+                "All audio fell below the silence threshold. Lower the threshold (dB) and try again."
+                    .to_string(),
+            ));
+        }
     }
 
     // 3. Reverse playback order (frame-by-frame so stereo L/R stays intact)

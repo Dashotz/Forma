@@ -144,7 +144,7 @@ export function FaviconStudio() {
               type="button"
               disabled={savingAll}
               onClick={() => void handleDownloadAll()}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300"
+              className="sm:ml-auto shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300"
             >
               <Package className="h-3.5 w-3.5" />
               <span>{savingAll ? "Saving..." : "Save All 5 Sizes"}</span>

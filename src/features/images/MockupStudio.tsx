@@ -175,7 +175,7 @@ export function MockupStudio() {
               {f}
             </button>
           ))}
-          <div className="flex items-center gap-1.5 ml-auto">
+          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
             {GRADIENTS.map((g, i) => (
               <button
                 key={g.label}

@@ -49,6 +49,17 @@ pub(crate) fn extract_pages_document(
     let mut doc = src.clone();
     let total = doc.get_pages().len() as u32;
     let keep: std::collections::HashSet<u32> = pages_1based.iter().copied().collect();
+    // Materialize inherited /Resources and /MediaBox onto kept pages before deleting/pruning
+    // so multi-level /Pages trees never lose resources after splitting.
+    let kept_ids: Vec<ObjectId> = doc
+        .get_pages()
+        .into_iter()
+        .filter(|(p, _)| keep.contains(p))
+        .map(|(_, id)| id)
+        .collect();
+    for pid in kept_ids {
+        materialize_inherited_attrs(&mut doc, pid);
+    }
     let to_delete: Vec<u32> = (1..=total).filter(|p| !keep.contains(p)).collect();
     if !to_delete.is_empty() {
         doc.delete_pages(&to_delete);
@@ -185,6 +196,102 @@ pub(crate) fn resolve_page_box(doc: &Document, page_id: ObjectId) -> (f32, f32, 
     (g.x0, g.y0, g.vis_w, g.vis_h)
 }
 
+/// Materialize inheritable page attributes (MediaBox, CropBox, Resources, Rotate)
+/// onto a leaf page dictionary by walking up its `/Parent` `/Pages` chain.
+/// Prevents blank pages when merging, reparenting, or overlaying PDFs whose `/Resources`
+/// or `/MediaBox` live on a parent `/Pages` node.
+pub(crate) fn materialize_inherited_attrs(doc: &mut Document, page_id: ObjectId) {
+    const INHERITABLE_KEYS: [&[u8]; 4] = [b"MediaBox", b"CropBox", b"Resources", b"Rotate"];
+    let mut missing: Vec<(&[u8], Object)> = Vec::new();
+
+    for key in INHERITABLE_KEYS {
+        let already_on_page = doc
+            .get_object(page_id)
+            .ok()
+            .and_then(|o| o.as_dict().ok())
+            .is_some_and(|d| d.has(key));
+        if already_on_page {
+            continue;
+        }
+
+        let mut parent_id = doc
+            .get_object(page_id)
+            .ok()
+            .and_then(|o| o.as_dict().ok())
+            .and_then(|d| d.get(b"Parent").ok())
+            .and_then(|o| o.as_reference().ok());
+
+        for _ in 0..16 {
+            let Some(pid) = parent_id else { break };
+            let Ok(Object::Dictionary(pdict)) = doc.get_object(pid) else {
+                break;
+            };
+            if let Ok(val) = pdict.get(key) {
+                missing.push((key, val.clone()));
+                break;
+            }
+            parent_id = pdict
+                .get(b"Parent")
+                .ok()
+                .and_then(|o| o.as_reference().ok());
+        }
+    }
+
+    if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
+        for (key, val) in missing {
+            page_dict.set(key, val);
+        }
+    }
+}
+
+/// Flattens existing page `/Contents` (including indirect `/Contents` arrays) wrapped in `q ... Q`
+/// and appends `overlay_stream_id` so existing graphics state never distorts the overlay.
+fn build_wrapped_contents(
+    doc: &mut Document,
+    page_id: ObjectId,
+    overlay_stream_id: ObjectId,
+) -> Vec<Object> {
+    let existing_contents = doc
+        .get_object(page_id)
+        .ok()
+        .and_then(|o| o.as_dict().ok())
+        .and_then(|d| d.get(b"Contents").ok())
+        .cloned();
+
+    let mut flat_existing: Vec<Object> = Vec::new();
+    match existing_contents {
+        Some(Object::Reference(cid)) => match doc.get_object(cid).ok().cloned() {
+            Some(Object::Array(inner)) => flat_existing.extend(inner),
+            _ => flat_existing.push(Object::Reference(cid)),
+        },
+        Some(Object::Array(arr)) => {
+            for item in arr {
+                if let Object::Reference(cid) = item {
+                    if let Ok(Object::Array(inner)) = doc.get_object(cid).cloned() {
+                        flat_existing.extend(inner);
+                        continue;
+                    }
+                    flat_existing.push(Object::Reference(cid));
+                } else {
+                    flat_existing.push(item);
+                }
+            }
+        }
+        _ => {}
+    }
+
+    let mut new_contents: Vec<Object> = Vec::new();
+    if !flat_existing.is_empty() {
+        let q_open_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
+        let q_close_id = doc.add_object(Stream::new(dictionary! {}, b"\nQ\n".to_vec()));
+        new_contents.push(Object::Reference(q_open_id));
+        new_contents.extend(flat_existing);
+        new_contents.push(Object::Reference(q_close_id));
+    }
+    new_contents.push(Object::Reference(overlay_stream_id));
+    new_contents
+}
+
 /// Safely injects a font (and optional ExtGState) into a page's Resources and appends an overlay content stream.
 pub(crate) fn append_overlay_to_page(
     doc: &mut Document,
@@ -194,6 +301,7 @@ pub(crate) fn append_overlay_to_page(
     ext_gstate: Option<(&str, ObjectId)>,
     overlay_bytes: Vec<u8>,
 ) -> ConversionResult<()> {
+    materialize_inherited_attrs(doc, page_id);
     let overlay_stream_id = doc.add_object(Stream::new(dictionary! {}, overlay_bytes));
 
     // Resolve or create Resources dictionary (cloning if shared via Reference so we don't mutate unrelated pages unexpectedly)
@@ -245,32 +353,7 @@ pub(crate) fn append_overlay_to_page(
         resources_dict.set("ExtGState", Object::Dictionary(gs_dict));
     }
 
-    // Wrap existing page contents in q ... Q so existing CTM/graphics state cannot distort our overlay
-    let existing_contents = doc
-        .get_object(page_id)
-        .ok()
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|d| d.get(b"Contents").ok())
-        .cloned();
-
-    let q_open_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
-    let q_close_id = doc.add_object(Stream::new(dictionary! {}, b"\nQ\n".to_vec()));
-
-    let mut new_contents: Vec<Object> = Vec::new();
-    match existing_contents {
-        Some(Object::Reference(cid)) => {
-            new_contents.push(Object::Reference(q_open_id));
-            new_contents.push(Object::Reference(cid));
-            new_contents.push(Object::Reference(q_close_id));
-        }
-        Some(Object::Array(arr)) => {
-            new_contents.push(Object::Reference(q_open_id));
-            new_contents.extend(arr);
-            new_contents.push(Object::Reference(q_close_id));
-        }
-        _ => {}
-    }
-    new_contents.push(Object::Reference(overlay_stream_id));
+    let new_contents = build_wrapped_contents(doc, page_id, overlay_stream_id);
 
     if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
         page_dict.set("Resources", Object::Dictionary(resources_dict));
@@ -288,6 +371,7 @@ pub(crate) fn append_xobject_overlay_to_page(
     ext_gstate: Option<(&str, ObjectId)>,
     overlay_bytes: Vec<u8>,
 ) -> ConversionResult<()> {
+    materialize_inherited_attrs(doc, page_id);
     let overlay_stream_id = doc.add_object(Stream::new(dictionary! {}, overlay_bytes));
     let res_obj = doc
         .get_object(page_id)
@@ -333,29 +417,7 @@ pub(crate) fn append_xobject_overlay_to_page(
         resources_dict.set("ExtGState", Object::Dictionary(gs_dict));
     }
 
-    let existing_contents = doc
-        .get_object(page_id)
-        .ok()
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|d| d.get(b"Contents").ok())
-        .cloned();
-    let q_open_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
-    let q_close_id = doc.add_object(Stream::new(dictionary! {}, b"\nQ\n".to_vec()));
-    let mut new_contents: Vec<Object> = Vec::new();
-    match existing_contents {
-        Some(Object::Reference(cid)) => {
-            new_contents.push(Object::Reference(q_open_id));
-            new_contents.push(Object::Reference(cid));
-            new_contents.push(Object::Reference(q_close_id));
-        }
-        Some(Object::Array(arr)) => {
-            new_contents.push(Object::Reference(q_open_id));
-            new_contents.extend(arr);
-            new_contents.push(Object::Reference(q_close_id));
-        }
-        _ => {}
-    }
-    new_contents.push(Object::Reference(overlay_stream_id));
+    let new_contents = build_wrapped_contents(doc, page_id, overlay_stream_id);
     if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
         page_dict.set("Resources", Object::Dictionary(resources_dict));
         page_dict.set("Contents", Object::Array(new_contents));
