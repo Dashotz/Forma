@@ -16,9 +16,23 @@ desktop.ini
 !.vscode/extensions.json
 .idea/
 
-# Local planning docs (optional: remove if you want to commit them)
-*.docx
+# Secrets, signing keys & environment files (NEVER commit)
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.idsig
+local.properties
 
+# Local planning docs (kept private)
+*.docx
+private-docs/
+docs/WEBSITE_SPEC.md
+docs/ROADMAP.md
 
 # Bundled FFmpeg binaries for Full Edition Windows installer (downloaded at build time)
 src-tauri/resources/bin/

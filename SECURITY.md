@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security patches are provided for the latest release of **Forma** (`v0.1.x`).
+Security patches are provided for the latest release of **Forma** (`v1.2.x`).
 
 ## Reporting a Vulnerability
 

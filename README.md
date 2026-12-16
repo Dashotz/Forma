@@ -175,5 +175,3 @@ npx tauri android build --apk
 
 ### Further Documentation
 - [Security Policy](SECURITY.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Website Specification](docs/WEBSITE_SPEC.md)
