@@ -131,9 +131,7 @@ forma/
 ├── src/                      # React + TypeScript + Tailwind CSS feature-first UI (strict <= 500 lines/file)
 ├── releases/                 # Versioned local release builds (v0.1.0, v1.0.1, v1.1.0, v1.2.0 — gitignored)
 └── docs/
-    ├── ROADMAP.md            # Feature roadmap & release tracking
-    ├── WEBSITE_SPEC.md       # Official localforma.com website specification
-    └── site/assets/          # Product demo videos & screenshots
+    └── site/assets/          # Product demo videos, banners & screenshots
 ```
 
 ---
