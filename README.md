@@ -12,12 +12,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/Dashotz/forma-releases/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Dashotz/forma-releases?style=flat-square&label=release&color=4f46e5" alt="Latest release" />
-  </a>
-  <a href="https://github.com/Dashotz/forma-releases/releases">
-    <img src="https://img.shields.io/github/downloads/Dashotz/forma-releases/total?style=flat-square&label=downloads&color=e11d48" alt="Total downloads" />
-  </a>
+  <a href="https://github.com/Dashotz/Forma/releases/latest"><img src="https://img.shields.io/github/v/release/Dashotz/Forma?style=flat-square&label=release&color=4f46e5" alt="Latest release" /></a>
+  <a href="https://github.com/Dashotz/Forma/releases"><img src="https://img.shields.io/github/downloads/Dashotz/Forma/total?style=flat-square&label=downloads&color=e11d48" alt="Total downloads" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Android-3f3f46?style=flat-square" alt="Platform: Windows and Android" />
   <img src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square" alt="License: MIT" />
   <img src="https://img.shields.io/badge/offline-100%25%20local-16a34a?style=flat-square" alt="100% offline" />
@@ -34,7 +30,7 @@
 
 <br />
 
-<img src="docs/site/assets/forma-live-preview.png" alt="Forma dark-mode workspace showing live PDF watermark preview" width="820" />
+<img src=".github/assets/forma-preview.png" alt="Forma dark-mode workspace showing live PDF watermark preview" width="820" />
 
 </div>
 
@@ -163,8 +159,8 @@ forma/
 │   └── windows/hooks.nsh     # NSIS post-install / pre-uninstall context menu hooks
 ├── src/                      # React + TypeScript + Tailwind CSS feature-first UI (strict <= 500 lines/file)
 ├── releases/                 # Versioned local release builds (v0.1.0, v1.0.1, v1.1.0, v1.2.0 — gitignored)
-└── docs/
-    └── site/assets/          # Product demo videos, banners & screenshots
+└── .github/
+    └── assets/               # README preview screenshot
 ```
 
 ---
