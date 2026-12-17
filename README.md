@@ -1,9 +1,42 @@
-# Forma
+<div align="center">
 
-A lightweight (**4.57 MiB** Windows Lite installer, **61.02 MiB** 1-click Full Edition with FFmpeg bundled, and **80.10 MiB** universal signed Android APK), local-first, privacy-focused desktop & Android utility workbench built with **Tauri 2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS**—engineered to run **100% offline** with zero cloud uploads and zero telemetry.
+<img src="src-tauri/icons/128x128@2x.png" alt="Forma logo" width="92" height="92" />
 
-- **Website:** https://www.localforma.com/
-- **Releases (`v1.2.0`):** https://github.com/Dashotz/forma-releases/releases/tag/v1.2.0
+<h1>Forma</h1>
+
+<p><strong>60 offline file tools in one fast, native app.</strong></p>
+
+<p>
+  Built with Tauri 2, Rust, and React. No Electron, no cloud uploads, no accounts,<br />
+  and a 4.57 MiB Windows Lite installer (or 1-click Full Edition with FFmpeg).
+</p>
+
+<p>
+  <a href="https://github.com/Dashotz/forma-releases/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Dashotz/forma-releases?style=flat-square&label=release&color=4f46e5" alt="Latest release" />
+  </a>
+  <a href="https://github.com/Dashotz/forma-releases/releases">
+    <img src="https://img.shields.io/github/downloads/Dashotz/forma-releases/total?style=flat-square&label=downloads&color=e11d48" alt="Total downloads" />
+  </a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Android-3f3f46?style=flat-square" alt="Platform: Windows and Android" />
+  <img src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square" alt="License: MIT" />
+  <img src="https://img.shields.io/badge/offline-100%25%20local-16a34a?style=flat-square" alt="100% offline" />
+</p>
+
+<p>
+  <a href="https://www.localforma.com/">Website</a> ·
+  <a href="#downloads-smartscreen-notice--verification-v120">Download</a> ·
+  <a href="#60-offline-tools-across-8-categories">Features</a> ·
+  <a href="#project-architecture">Architecture</a> ·
+  <a href="#development--verification">Build from source</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+<br />
+
+<img src="docs/site/assets/forma-live-preview.png" alt="Forma dark-mode workspace showing live PDF watermark preview" width="820" />
+
+</div>
 
 ---
 
